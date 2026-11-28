@@ -94,8 +94,44 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
   switch (event.type) {
     case 'checkout.session.completed': {
       const s = event.data.object;
-      console.log('✅ Payment completed:', s.id, '| Customer:', s.metadata && s.metadata.client_name, '| Total:', s.amount_total, s.currency);
-      // TODO: fulfil the order (receipt email, ERP, shipping label, etc.)
+      const m = s.metadata || {};
+      console.log('✅ Payment completed:', s.id, '| Customer:', m.client_name, '| Total:', s.amount_total, s.currency);
+      /* Order notification -> deliplus.uk@gmail.com (server-side FormSubmit relay).
+       * The full order is ALWAYS logged, so nothing is lost if the relay fails. */
+      (async () => {
+        const orderText = [
+          'New order — ' + (s.id || ''),
+          'Amount: ' + ((s.amount_total || 0) / 100).toFixed(2) + ' ' + (s.currency || 'gbp').toUpperCase(),
+          'Payment status: ' + (s.payment_status || ''),
+          'Customer: ' + [m.client_name, m.client_surname].filter(Boolean).join(' '),
+          'Email: ' + (m.client_email || s.customer_details?.email || ''),
+          'Phone: ' + (m.client_phone || ''),
+          'Address: ' + (m.client_address || ''),
+          'Session: ' + s.id
+        ].join('\n');
+        try {
+          const r = await fetch('https://formsubmit.co/ajax/deliplus.uk@gmail.com', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Origin': 'https://deliplus.uk' },
+            body: JSON.stringify({
+              _captcha: 'false',
+              _subject: '🛒 New Deliplus UK order — ' + ((s.amount_total || 0) / 100).toFixed(2) + ' ' + (s.currency || 'gbp').toUpperCase() + ' — ' + s.id,
+              _replyto: m.client_email || '',
+              message: orderText
+            })
+          });
+          const out = await r.json().catch(() => ({}));
+          if (r.ok && (out.success === 'true' || out.success === true)) {
+            console.log('📧 Order notification sent for', s.id);
+          } else {
+            console.error('FormSubmit error:', r.status, JSON.stringify(out));
+            console.log('SAVED-FOR-MANUAL-PROCESSING:', orderText);
+          }
+        } catch (e) {
+          console.error('Order notification fetch failed:', e.message);
+          console.log('SAVED-FOR-MANUAL-PROCESSING:', orderText);
+        }
+      })();
       break;
     }
     default:
@@ -118,6 +154,45 @@ app.get('/api/products', (req, res) => {
     currency: 'gbp',
     image: p.image
   })));
+});
+
+/* ---- Conversion tracking: read-only session lookup + tag config ----
+ * Success page asks the SERVER for the real order value/currency (never URL params).
+ * REPORTED_SESSIONS = server-side "already fired" flag so a purchase is
+ * recorded only once even if the customer reloads the success page. */
+const REPORTED_SESSIONS = new Set();
+app.get('/api/tracking-config', (req, res) => {
+  res.json({
+    ga4: process.env.GA4_MEASUREMENT_ID || '',
+    ads: process.env.GOOGLE_ADS_ID || '',            // e.g. AW-XXXXXXXXX
+    ads_label: process.env.GOOGLE_ADS_PURCHASE_LABEL || '' // e.g. AbC-D_efG...
+  });
+});
+app.get('/api/checkout-session/:id', async (req, res) => {
+  try {
+    const sid = req.params.id;
+    if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(sid)) return res.status(400).json({ error: 'Invalid session id' });
+    if (MOCK_STRIPE) {
+      const first = !REPORTED_SESSIONS.has(sid);
+      REPORTED_SESSIONS.add(sid);
+      return res.json({ transaction_id: sid, value: 11.88, currency: 'gbp', recorded_once: first,
+        items: [{ item_id: '1', item_name: 'Mock product (MOCK_STRIPE)', price: 11.88, quantity: 1 }] });
+    }
+    const s = await stripe.checkout.sessions.retrieve(sid);
+    if (s.payment_status !== 'paid') return res.status(404).json({ error: 'Session not paid' });
+    const first = !REPORTED_SESSIONS.has(s.id);
+    REPORTED_SESSIONS.add(s.id);
+    const li = await stripe.checkout.sessions.listLineItems(sid, { limit: 50 });
+    res.json({
+      transaction_id: s.id,
+      value: +(s.amount_total / 100).toFixed(2),   // order total incl. shipping, in GBP
+      currency: s.currency,
+      recorded_once: first,
+      items: li.data.map(l => ({ item_id: String(l.price.product || l.description || ''), item_name: l.description || '', price: +(l.amount_unit_amount !== undefined ? l.amount_unit_amount / 100 : 0), quantity: l.quantity }))
+    });
+  } catch (err) {
+    res.status(404).json({ error: 'Session not found' });
+  }
 });
 
 app.post('/create-checkout-session', async (req, res) => {

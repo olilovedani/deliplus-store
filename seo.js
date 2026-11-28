@@ -16,7 +16,8 @@ module.exports = function seo(app, products, publicDir) {
   const gbp = p => '£' + p.toFixed(2);
   const slugify = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const prodSlug = p => `/product/${p.id}-${slugify(p.name)}`;
-  const GA_SNIPPET = GA ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(GA)}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(GA)}');</script>` : '';
+  const AW = process.env.GOOGLE_ADS_ID || '';
+  const GA_SNIPPET = (GA || AW) ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(GA || AW)}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());${GA ? `gtag('config','${esc(GA)}');` : ''}${AW ? `gtag('config','${esc(AW)}');` : ''}</script>` : '';
 
   const CATS = {
     makeup: { label: 'Makeup', h1: 'Deliplus Makeup — Spanish Cosmetics Delivered in the UK',

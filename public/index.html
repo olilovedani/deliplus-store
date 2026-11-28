@@ -288,6 +288,8 @@
             const el = document.getElementById('card-qty-' + id); if (el) el.textContent = 1;
             updateCartUI();
             toggleCart(true);
+            /* GA4 ecommerce event: add_to_cart (secondary conversion) */
+            if (window.gtag) gtag('event', 'add_to_cart', { currency: 'GBP', value: +(product.price * qtyToAdd).toFixed(2), items: [{ item_id: String(product.id), item_name: product.name, price: product.price, quantity: qtyToAdd }] });
         }
 
         function updateCartUI() {
@@ -361,6 +363,9 @@
             btn.textContent = 'Connecting to Stripe…';
 
             try {
+                /* GA4 ecommerce event: begin_checkout (secondary conversion) */
+                if (window.gtag) gtag('event', 'begin_checkout', { currency: 'GBP', value: +cart.reduce((s, i) => s + i.price * i.qty, 0).toFixed(2), items: cart.map(i => ({ item_id: String(i.id), item_name: i.name, price: i.price, quantity: i.qty })) });
+
                 const response = await fetch('/create-checkout-session', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },

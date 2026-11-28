@@ -23,6 +23,40 @@
         const params = new URLSearchParams(window.location.search);
         const sid = params.get('session_id');
         if (sid) document.getElementById('session-id').innerText = 'Order reference: ' + sid;
+
+        /* ---- Purchase conversion tracking (Google Ads primary + GA4) ----
+         * Value/currency come from the SERVER (/api/checkout-session), never URL params.
+         * Dedupe: server-side "already fired" flag AND sessionStorage guard. */
+        (async function () {
+            if (!sid) return;
+            const DEDUPE_KEY = 'dp-purchase-recorded';
+            let cfg, order;
+            try { cfg = await (await fetch('/api/tracking-config')).json(); } catch (e) { return; }
+            try {
+                const r = await fetch('/api/checkout-session/' + encodeURIComponent(sid));
+                if (!r.ok) return;
+                order = await r.json();
+            } catch (e) { return; }
+            if (!order || order.recorded_once === false || sessionStorage.getItem(DEDUPE_KEY) === sid) return; // duplicate — skip
+            sessionStorage.setItem(DEDUPE_KEY, sid);
+
+            if ((cfg.ga4 || cfg.ads) && !window.gtag) {
+                const sc = document.createElement('script');
+                sc.async = true;
+                sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + (cfg.ga4 || cfg.ads);
+                document.head.appendChild(sc);
+                window.dataLayer = window.dataLayer || [];
+                window.gtag = function () { window.dataLayer.push(arguments); };
+                window.gtag('js', new Date());
+                if (cfg.ga4) window.gtag('config', cfg.ga4);
+                if (cfg.ads) window.gtag('config', cfg.ads);
+            }
+            if (!window.gtag) return;
+            const value = order.value, currency = (order.currency || 'gbp').toUpperCase();
+            const items = (order.items || []).map(i => ({ item_id: String(i.item_id), item_name: i.item_name, price: i.price, quantity: i.quantity }));
+            if (cfg.ga4) window.gtag('event', 'purchase', { transaction_id: order.transaction_id, value: value, currency: currency, items: items });
+            if (cfg.ads && cfg.ads_label) window.gtag('event', 'conversion', { send_to: cfg.ads + '/' + cfg.ads_label, value: value, currency: currency, transaction_id: order.transaction_id });
+        })();
     </script>
 </body>
 </html>
