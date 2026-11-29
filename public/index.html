@@ -344,7 +344,27 @@
             if (CATEGORIES.some(c => c.id === hashCat)) filterCategory(hashCat, false);
         });
 
+        /* ---- Checkout button state management (fix: stuck "Connecting to Stripe…") ----
+         * Root cause: after Stripe redirect + cancel, the browser restores the page
+         * from the Back/Forward Cache WITHOUT re-running scripts, so the button
+         * stayed disabled. The pageshow handler below resets it. */
+        let checkoutInFlight = false;
+        const BTN_LABEL = 'Pay securely with Stripe 💳';
+        function resetCheckoutState() {
+            checkoutInFlight = false;
+            const btn = document.getElementById('checkout-btn');
+            if (btn) { btn.disabled = false; btn.textContent = BTN_LABEL; }
+        }
+        /* Fires when the page is restored from bfcache (e.g. Back from Stripe Checkout) */
+        window.addEventListener('pageshow', e => { if (e.persisted) resetCheckoutState(); });
+        /* Returning from a cancelled Stripe checkout lands on /?canceled=true */
+        if (new URLSearchParams(location.search).get('canceled')) {
+            resetCheckoutState();
+            history.replaceState(null, '', '/');
+        }
+
         async function checkoutStripe() {
+            if (checkoutInFlight) return;   /* prevent double-click duplicates, not a permanent lock */
             if (cart.length === 0) { alert('Your basket is empty.'); return; }
 
             const name = document.getElementById('checkout-name').value.trim();
@@ -359,6 +379,7 @@
             }
 
             const btn = document.getElementById('checkout-btn');
+            checkoutInFlight = true;
             btn.disabled = true;
             btn.textContent = 'Connecting to Stripe…';
 
@@ -366,6 +387,9 @@
                 /* GA4 ecommerce event: begin_checkout (secondary conversion) */
                 if (window.gtag) gtag('event', 'begin_checkout', { currency: 'GBP', value: +cart.reduce((s, i) => s + i.price * i.qty, 0).toFixed(2), items: cart.map(i => ({ item_id: String(i.id), item_name: i.name, price: i.price, quantity: i.qty })) });
 
+                /* 20 s timeout: never leave the customer on "Connecting to Stripe…" forever */
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 20000);
                 const response = await fetch('/create-checkout-session', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -373,22 +397,29 @@
                         /* Only ids + quantities are sent — the server prices the order */
                         cart: cart.map(i => ({ id: i.id, qty: i.qty })),
                         customer: { name, surname, email, phone, address }
-                    })
+                    }),
+                    signal: controller.signal
                 });
+                clearTimeout(timer);
 
+                if (!response.ok) {
+                    let msg = 'Could not start the payment session (HTTP ' + response.status + ').';
+                    try { const e = await response.json(); if (e && e.error) msg = e.error; } catch (_) {}
+                    throw new Error(msg);
+                }
                 const data = await response.json();
                 if (data.url) {
-                    window.location.href = data.url;
+                    window.location.href = data.url;   /* navigating away — state restored by pageshow on return */
                 } else {
                     alert('Error: ' + (data.error || 'Could not start the payment session'));
-                    btn.disabled = false;
-                    btn.textContent = 'Pay securely with Stripe 💳';
+                    resetCheckoutState();
                 }
             } catch (err) {
                 console.error(err);
-                alert('Network error while connecting to the payment server.');
-                btn.disabled = false;
-                btn.textContent = 'Pay securely with Stripe 💳';
+                alert(err && err.name === 'AbortError'
+                    ? 'The payment server took too long to respond. Please check your connection and try again.'
+                    : 'Error: ' + (err && err.message ? err.message : 'Network error while connecting to the payment server.'));
+                resetCheckoutState();
             }
         }
 
