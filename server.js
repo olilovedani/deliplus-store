@@ -76,6 +76,7 @@ const stripe = MOCK_STRIPE ? null : require('stripe')(STRIPE_SECRET_KEY);
 const app = express();
 
 /* Webhook must read the RAW body before express.json() — registered first */
+const SEEN_EVENTS = new Set();   /* Stripe event-id dedupe: retries must not double-send emails */
 app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
   let event;
   const sig = req.headers['stripe-signature'];
@@ -91,6 +92,11 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
     try { event = JSON.parse(req.body.toString()); } catch { return res.status(400).send('Invalid payload'); }
   }
 
+  if (event.id) {
+    if (SEEN_EVENTS.has(event.id)) { console.log('Duplicate Stripe event ignored:', event.id); return res.json({ received: true, duplicate: true }); }
+    SEEN_EVENTS.add(event.id);
+  }
+
   switch (event.type) {
     case 'checkout.session.completed': {
       const s = event.data.object;
@@ -99,14 +105,31 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
       /* Order notification -> deliplus.uk@gmail.com (server-side FormSubmit relay).
        * The full order is ALWAYS logged, so nothing is lost if the relay fails. */
       (async () => {
+        /* Pull REAL purchased products + shipping address from Stripe (source of truth) */
+        let itemsText = '';
+        let shipText = m.client_address || '';
+        if (!MOCK_STRIPE) {
+          try {
+            const li = await stripe.checkout.sessions.listLineItems(s.id, { limit: 50 });
+            itemsText = li.data.map(l => '  • ' + (l.description || 'Item') + ' × ' + l.quantity + ' — ' + ((l.amount_total || 0) / 100).toFixed(2) + ' ' + (s.currency || 'gbp').toUpperCase()).join('\n');
+            const ship = (s.collected_information && s.collected_information.shipping_details) || null;
+            if (ship && ship.address) {
+              shipText = [ship.name, ship.address.line1, ship.address.line2, ship.address.city, ship.address.state, ship.address.postal_code, ship.address.country].filter(Boolean).join(', ');
+            }
+          } catch (e) { console.error('Line-item fetch failed (non-blocking):', e.message); }
+        }
         const orderText = [
           'New order — ' + (s.id || ''),
           'Amount: ' + ((s.amount_total || 0) / 100).toFixed(2) + ' ' + (s.currency || 'gbp').toUpperCase(),
           'Payment status: ' + (s.payment_status || ''),
+          '',
           'Customer: ' + [m.client_name, m.client_surname].filter(Boolean).join(' '),
-          'Email: ' + (m.client_email || s.customer_details?.email || ''),
-          'Phone: ' + (m.client_phone || ''),
-          'Address: ' + (m.client_address || ''),
+          'Email: ' + (m.client_email || (s.customer_details && s.customer_details.email) || ''),
+          'Phone: ' + (m.client_phone || (s.customer_details && s.customer_details.phone) || ''),
+          'Shipping address: ' + shipText,
+          '',
+          itemsText ? 'Items:\n' + itemsText : 'Items: (see Stripe dashboard)',
+          '',
           'Session: ' + s.id
         ].join('\n');
         try {
@@ -116,7 +139,7 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
             body: JSON.stringify({
               _captcha: 'false',
               _subject: '🛒 New Deliplus UK order — ' + ((s.amount_total || 0) / 100).toFixed(2) + ' ' + (s.currency || 'gbp').toUpperCase() + ' — ' + s.id,
-              _replyto: m.client_email || '',
+              _replyto: m.client_email || (s.customer_details && s.customer_details.email) || '',
               message: orderText
             })
           });
