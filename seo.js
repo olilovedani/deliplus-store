@@ -16,6 +16,7 @@ module.exports = function seo(app, products, publicDir) {
   const gbp = p => '£' + p.toFixed(2);
   const slugify = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const prodSlug = p => `/product/${p.id}-${slugify(p.name)}`;
+  const GSC_META = '<meta name="google-site-verification" content="n3xo-KFtVWLxO5bVSpMyVCMDBlzfo9fSBEsbMzZZTi0" />';
   const AW = process.env.GOOGLE_ADS_ID || '';
   const GA_SNIPPET = (GA || AW) ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(GA || AW)}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());${GA ? `gtag('config','${esc(GA)}');` : ''}${AW ? `gtag('config','${esc(AW)}');` : ''}</script>` : '';
 
@@ -70,6 +71,7 @@ module.exports = function seo(app, products, publicDir) {
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#006838">
+${GSC_META}
 ${GA_SNIPPET}
 ${ld}
 <style>body{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;margin:0;background:#f9fafb;color:#1f2937}.wrap{max-width:80rem;margin:0 auto;padding:0 1rem}header{background:#fff;border-bottom:1px solid #e5e7eb;position:sticky;top:0}header .wrap{display:flex;justify-content:space-between;align-items:center;padding:1rem}a{color:#047857}.logo{font-weight:900;font-size:1.6rem;color:#047857;text-decoration:none}.banner{background:#047857;color:#fff;text-align:center;padding:.6rem;font-size:.8rem}.crumbs{font-size:.75rem;color:#6b7280;padding:1rem 0}.crumbs a{color:#6b7280}h1{font-size:1.7rem;margin:.5rem 0}h2{font-size:1.25rem;margin-top:2rem}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem}@media(min-width:768px){.grid{grid-template-columns:repeat(4,1fr)}}.card{background:#fff;border:1px solid #e5e7eb;border-radius:1rem;overflow:hidden;display:flex;flex-direction:column}.card img{width:100%;height:11rem;object-fit:cover;background:#f3f4f6}.card .cbody{padding:.9rem;display:flex;flex-direction:column;gap:.5rem;flex:1}.card .name{font-size:.8rem;line-height:1.3;min-height:2.4rem}.price{font-weight:900;color:#047857;font-size:1.05rem}.btn{display:block;text-align:center;background:#111827;color:#fff;padding:.6rem;border-radius:.7rem;font-size:.75rem;font-weight:700;text-decoration:none;margin-top:auto}.btn:hover{background:#047857}.catlist{display:flex;flex-wrap:wrap;gap:.6rem;padding:0;list-style:none}.catlist a{background:#f3f4f6;border:1px solid #e5e7eb;border-radius:.8rem;padding:.5rem .9rem;font-size:.85rem;font-weight:600;text-decoration:none}.faq dt{font-weight:700;margin-top:1rem}footer{background:#065f46;color:#d1fae5;text-align:center;font-size:.75rem;padding:1.5rem;margin-top:3rem}footer a{color:#a7f3d0}.meta{font-size:.75rem;color:#6b7280}.badge{background:#d1fae5;color:#065f46;font-size:.7rem;font-weight:700;padding:.15rem .5rem;border-radius:.5rem}.placeholder{background:#fef9c3;border:1px dashed #ca8a04;padding:.15rem .3rem;border-radius:.3rem}</style>
@@ -172,7 +174,7 @@ async function submitReview(ev, id) {
       `<div id="category-buttons" class="max-w-7xl mx-auto px-4 sm:px-6 overflow-x-auto py-3 flex gap-2.5 no-scrollbar">${tabsSsr}</div>`
     );
     out = out.replace('    <footer', `${ssr}\n    <footer`);
-    out = out.replace('</head>', `${GA_SNIPPET}
+    out = out.replace('</head>', `${GSC_META}${GA_SNIPPET}
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: 'SLU Deliplus UK', legalName: 'SLU Deliplus UK', url: BASE + '/', email: 'client@deliplus.uk', description: 'Independent UK retailer of authentic Deliplus Spanish cosmetics.', address: { '@type': 'PostalAddress', streetAddress: '85 Great Portland St, Harley St', addressLocality: 'London', postalCode: 'W1W 7LT', addressCountry: 'GB' } })}</script>
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Deliplus UK', url: BASE + '/' })}</script>
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) })}</script>
