@@ -30,13 +30,13 @@ module.exports = function seo(app, products, publicDir) {
 
   const CATS = {
     makeup: { label: 'Makeup', h1: 'Deliplus Makeup — Spanish Cosmetics Delivered in the UK',
-      intro: 'Explore Deliplus make-up sourced from Spain: fluid foundations, concealers, brow pencils, mascaras, eyeshadows, lip liners and lipsticks. Every item is an authentic Deliplus product from Mercadona\u2019s own-brand beauty range, priced in GBP with UK and worldwide delivery.' },
+      intro: 'Explore Deliplus make-up sourced from Spain: fluid foundations, concealers, brow pencils, mascaras, eyeshadows, lip liners and lipsticks. Every item is an authentic Spanish Deliplus product, priced in GBP with UK and worldwide delivery.' },
     eyes: { label: 'Eyes & Brows', h1: 'Deliplus Eye & Brow Products — Liners, Mascaras and Brow Pencils',
       intro: 'Shop Deliplus eye and brow products in the UK: waterproof eye liners, eyeliners, brow pencils, brow gels, mascaras and eyeshadow palettes. Authentic Spanish cosmetics at affordable prices, delivered across the UK.' },
     lips: { label: 'Lips', h1: 'Deliplus Lip Products — Lipsticks, Lip Liners and Balms',
       intro: 'Browse Deliplus lip care and colour: matte and creamy lipsticks, fluid matte lipsticks, 12h lasting lipsticks, lip liners, tinted balms and repairing lip balms. Sourced from Spain, shipped across the UK and worldwide.' },
     face: { label: 'Facial Care', h1: 'Deliplus Facial Care — Spanish Skincare for UK Customers',
-      intro: 'Deliplus facial care sourced from Spain: make-up remover wipes and pads, facial mists, sheet masks, eye patches, BB creams and targeted face creams. Authentic products from Mercadona\u2019s cosmetics range with UK delivery.' },
+      intro: 'Deliplus facial care sourced from Spain: make-up remover wipes and pads, facial mists, sheet masks, eye patches, BB creams and targeted face creams. Authentic Spanish products with UK delivery.' },
     body: { label: 'Body Care', h1: 'Deliplus Body Care — Lotions, Oils and Hand Creams',
       intro: 'Shop Deliplus body care in the UK: body lotions, body oils, body creams and butters, hand creams, foot creams, scrubs and hygiene wipes. Authentic Spanish products, delivered UK-wide and worldwide.' },
     hair: { label: 'Hair Care', h1: 'Deliplus Hair Care — Shampoos, Conditioners and Hair Masks',
@@ -134,7 +134,7 @@ async function submitReview(ev, id) {
     return `<div class="card"><img src="${esc(p.image)}" alt="${esc(p.name)} — Deliplus ${esc(CATS[p.category] ? CATS[p.category].label : p.category)} product" loading="lazy"><div class="cbody"><div class="name"><a href="${esc(prodSlug(p))}" style="text-decoration:none;color:inherit">${esc(p.name)}</a></div><div class="price">${gbp(p.retailPrice)}</div><a class="btn" href="${esc(prodSlug(p))}">View product</a></div></div>`;
   }
 
-  const INDEPENDENT = '<p><em>Deliplus UK is an independent retailer of Deliplus products and is not owned by, affiliated with or an authorised distributor for Mercadona, S.A. Products are sourced from Spain.</em></p>';
+  const INDEPENDENT = '<p><em>Deliplus UK is an independent retailer of authentic Spanish cosmetics. Products are sourced from Spain.</em></p>';
 
   /* ---------- HOMEPAGE: inject SSR content into index.html ---------- */
   let homeCache = null;
@@ -143,16 +143,16 @@ async function submitReview(ev, id) {
     const catLinks = Object.entries(CATS).map(([slug, c]) => `<li><a href="/category/${slug}/">${c.label} <span class="meta">(${byCat(slug).length})</span></a></li>`).join('');
     const feat = featured.map(productCard).join('');
     const faq = [
-      ['What is Deliplus?', 'Deliplus is the own-brand cosmetics and personal-care range of Mercadona, a Spanish supermarket chain. Deliplus UK is an independent online retailer selling authentic Deliplus products sourced from Spain.'],
+      ['What is Deliplus?', 'Deliplus is a popular Spanish beauty brand covering make-up, skincare, body care and hair care. Deliplus UK is an independent online retailer selling authentic Deliplus products sourced from Spain.'],
       ['Do you deliver across the UK?', 'Yes. We deliver to England, Scotland, Wales and Northern Ireland. UK standard delivery is £3.95 and takes 2\u20134 business days. We also ship to Europe and worldwide.'],
       ['What currency are prices in?', 'All prices are in British Pounds (GBP). Payments are processed securely through Stripe.'],
-      ['Where do the products come from?', 'All products are sourced from Spain and shipped to your delivery address. We do not manufacture the products; Deliplus is produced for Mercadona.']
+      ['Where do the products come from?', 'All products are sourced from Spain and shipped to your delivery address. We do not manufacture the products; they are sourced from Spain.']
     ];
     const faqHtml = `<h2>Frequently asked questions</h2><dl>${faq.map(([q, a]) => `<dt>${esc(q)}</dt><dd>${esc(a)}</dd>`).join('')}</dl>`;
     const ssr = `
 <section id="ssr-seo" class="max-w-7xl mx-auto px-4 sm:px-6 py-10">
 <h1 class="text-2xl sm:text-3xl font-black text-[#0F172A] mb-4">Shop Authentic Deliplus Spanish Cosmetics Online in the UK</h1>
-<p class="text-sm text-gray-600 max-w-3xl leading-relaxed">Deliplus UK sells <strong>authentic Deliplus cosmetics and beauty products</strong> — the own-brand beauty range of the Spanish supermarket Mercadona — to customers across England, Scotland, Wales and Northern Ireland, with worldwide delivery also available. Browse <strong>${products.filter(p => p.inStock).length} products</strong> across makeup, eyes &amp; brows, lips, facial care, body care and hair care, all priced in GBP and paid for securely through Stripe.</p>
+<p class="text-sm text-gray-600 max-w-3xl leading-relaxed">Deliplus UK sells <strong>authentic Deliplus cosmetics and beauty products</strong> — a popular Spanish beauty brand — to customers across England, Scotland, Wales and Northern Ireland, with worldwide delivery also available. Browse <strong>${products.filter(p => p.inStock).length} products</strong> across makeup, eyes &amp; brows, lips, facial care, body care and hair care, all priced in GBP and paid for securely through Stripe.</p>
 <h2 class="text-lg font-black mt-8 mb-3">Shop by category</h2>
 <ul class="flex flex-wrap gap-2.5 list-none p-0 m-0">${Object.entries(CATS).map(([slug, c]) => `<li><a class="bg-[#F1F5F9] hover:bg-[#E2E8F0] border border-[#E2E8F0] rounded-2xl px-4 py-2 text-sm font-semibold text-[#1E293B] no-underline" href="/category/${slug}/">${c.label} <span class="text-[11px] bg-[#E2E8F0] text-[#334155] rounded-full px-2 py-0.5">${byCat(slug).length}</span></a></li>`).join('')}</ul>
 <h2 class="text-lg font-black mt-10 mb-4">Featured products</h2>
@@ -169,8 +169,8 @@ async function submitReview(ev, id) {
 <h2 class="text-lg font-black mt-10 mb-3">Why order from Deliplus UK</h2>
 <ul class="list-disc pl-5 text-sm text-gray-600 space-y-1"><li>Authentic Deliplus products sourced directly from Spain</li><li>UK-wide delivery to England, Scotland, Wales and Northern Ireland (2–4 business days, £3.95)</li><li>Worldwide shipping to Europe, the Americas, Asia and Oceania</li><li>Secure card payments in GBP via Stripe Checkout</li><li>Clear prices in British Pounds — no surprise currency conversion at checkout</li></ul>
 <h2 class="text-lg font-black mt-8 mb-2">About Deliplus</h2>
-<p class="text-sm text-gray-600 max-w-3xl">Deliplus is the cosmetics and personal-care brand sold by Mercadona, one of Spain's largest supermarket chains. The range covers make-up, facial care, body care and hair care at accessible prices, and has a strong following in Spain and beyond. Deliplus UK imports and resells these products so UK customers can order without travelling to Spain.</p>
-<p class="text-xs italic text-gray-500 mt-2">Deliplus UK is an independent retailer of Deliplus products and is not owned by, affiliated with or an authorised distributor for Mercadona, S.A. Products are sourced from Spain.</p>
+<p class="text-sm text-gray-600 max-w-3xl">Deliplus is a popular Spanish cosmetics and personal-care brand. The range covers make-up, facial care, body care and hair care at accessible prices, and has a strong following in Spain and beyond. Deliplus UK imports and resells these products so UK customers can order without travelling to Spain.</p>
+<p class="text-xs italic text-gray-500 mt-2">Deliplus UK is an independent retailer of authentic Spanish cosmetics. Products are sourced from Spain.</p>
 <h2 class="text-lg font-black mt-8 mb-2">Frequently asked questions</h2>
 <dl class="text-sm text-gray-600">${faq.map(([q, a]) => `<dt class="font-bold text-[#0F172A] mt-3">${esc(q)}</dt><dd class="ml-0 mt-1">${esc(a)}</dd>`).join('')}</dl>
 <h2 id="all-products" class="text-lg font-black mt-10">All products</h2>
@@ -243,14 +243,14 @@ async function submitReview(ev, id) {
     if (req.params.idslug !== wantSlug) return res.redirect(301, `/product/${wantSlug}`);
     const cat = CATS[p.category] || { label: p.category };
     const url = BASE + prodSlug(p);
-    const desc = `${p.name} is a Deliplus ${cat.label.toLowerCase()} product — the own-brand beauty range of the Spanish supermarket Mercadona. ${p.format ? `Format: ${p.format}. ` : ''}Buy online in the UK for ${gbp(p.retailPrice)} with UK delivery (2–4 business days) and worldwide shipping.`;
+    const desc = `${p.name} is a Deliplus ${cat.label.toLowerCase()} product — authentic Spanish cosmetics. ${p.format ? `Format: ${p.format}. ` : ''}Buy online in the UK for ${gbp(p.retailPrice)} with UK delivery (2–4 business days) and worldwide shipping.`;
     const related = byCat(p.category).filter(x => x.id !== p.id).slice(0, 4);
     const body = `<h1>${esc(p.name)}</h1>
 <p class="meta">SKU: ${esc(p.sku)} · Category: <a href="/category/${p.category}/">${esc(cat.label)}</a></p>
 <p><span class="badge">In stock</span> <span class="price" style="font-size:1.5rem">${gbp(p.retailPrice)}</span> <span class="meta">GBP · includes UK shipping options at checkout</span></p>
 <img src="${esc(p.image)}" alt="${esc(p.name)} — authentic Deliplus product" style="max-width:320px;width:100%;border-radius:1rem;border:1px solid #e5e7eb">
 <h2>About this product</h2>
-<p>${esc(p.name)} is part of the Deliplus range, the own-brand cosmetics and personal-care line of the Spanish supermarket Mercadona. ${p.format ? `Supplied format: ${esc(p.format)}.` : ''} It is sourced from Spain and sold in the UK by Deliplus UK, an independent retailer.</p>
+<p>${esc(p.name)} is part of the Deliplus range of authentic Spanish cosmetics and personal care. ${p.format ? `Supplied format: ${esc(p.format)}.` : ''} It is sourced from Spain and sold in the UK by Deliplus UK, an independent retailer.</p>
 ${INDEPENDENT}
 <p><a class="btn" style="display:inline-block;background:#047857;padding:.8rem 1.5rem;font-size:.9rem" href="/?add=${p.id}">Add to basket &amp; checkout</a></p>
 <p class="meta">You will be taken to the main store page with this item added to your basket. Checkout is handled securely by Stripe in GBP.</p>
@@ -292,7 +292,7 @@ ${related.length ? `<h2>Related products</h2><div class="grid">${related.map(pro
       ['/', '1.0', 'daily'], ['/blog/', '0.6', 'weekly'],
       ...Object.keys(CATS).map(s => [`/category/${s}/`, '0.9', 'daily']),
       ...products.filter(p => p.inStock).map(p => [prodSlug(p), '0.8', 'weekly']),
-      ['/about-deliplus/', '0.4', 'monthly'], ['/about-mercadona/', '0.4', 'monthly'],
+      ['/about-deliplus/', '0.4', 'monthly'],
       ['/shipping-to-uk/', '0.4', 'monthly'], ['/returns-refunds/', '0.4', 'monthly'],
       ['/contact/', '0.3', 'monthly'], ['/faq/', '0.4', 'monthly'],
       ['/privacy-policy/', '0.2', 'yearly'], ['/terms/', '0.2', 'yearly'],
@@ -336,22 +336,22 @@ ${items}
   /* ---------- BLOG ---------- */
   const BLOG_POSTS = [
     { slug: 'what-is-deliplus', title: 'What Is Deliplus? Discover the Spanish Beauty Brand',
-      body: `<p>Deliplus is the own-brand cosmetics and personal-care range of <a href="https://www.mercadona.es" rel="noopener">Mercadona</a>, one of Spain\u2019s largest supermarket chains. The line covers make-up, facial care, body care and hair care, and it is known in Spain for combining low prices with consistently good quality control — it is one of the country\u2019s best-selling beauty ranges.</p>
+      body: `<p>Deliplus is one of Spain\u2019s best-selling beauty brands. The line covers make-up, facial care, body care and hair care, and it is known in Spain for combining low prices with consistently good quality control.</p>
 <h2>What does the Deliplus range include?</h2>
 <p>The range is broad. In our current UK catalogue alone there are ${products.length} products across six areas: makeup (foundations, concealers, powders and highlighters), eye and brow products (waterproof liners, mascaras, brow pencils), lip products (matte and creamy lipsticks, liners, balms), facial care (make-up remover wipes, facial mists, sheet masks, BB creams), body care (lotions, oils, hand and foot creams) and hair care (shampoos, conditioners, masks and serums).</p>
 <h2>Why is Deliplus popular?</h2>
 <p>Two reasons come up again and again: price and practicality. Most Deliplus products cost a fraction of high-street equivalents — in our store, prices currently start at £2.00 — and the formulas are straightforward everyday products rather than trend-led launches.</p>
 <h2>Can you buy Deliplus in the UK?</h2>
-<p>Mercadona does not trade in the UK, so the realistic options are travelling to Spain or ordering from an independent UK retailer. <a href="/">Deliplus UK</a> stocks ${products.length} Deliplus lines with UK delivery at £3.95 (2–4 business days). <em>Deliplus UK is an independent retailer and is not affiliated with Mercadona, S.A.</em></p>` },
-    { slug: 'where-to-buy-mercadona-cosmetics-in-the-uk', title: 'Where to Buy Mercadona Cosmetics in the UK (2026 Guide)',
-      body: `<p>Mercadona — the Spanish supermarket behind the Deliplus cosmetics range — has no stores in the UK, so British shoppers have historically had two routes: buy on holiday, or ask friends to bring products back. There is now a third option: ordering online from UK-based independent retailers.</p>
+<p>Deliplus products are not widely stocked in UK shops, so the realistic options are travelling to Spain or ordering from an independent UK retailer. <a href="/">Deliplus UK</a> stocks ${products.length} Deliplus lines with UK delivery at £3.95 (2–4 business days). <em>Deliplus UK is an independent retailer of authentic Spanish cosmetics.</em></p>` },
+    { slug: 'where-to-buy-deliplus-cosmetics-in-the-uk', title: 'Where to Buy Deliplus Cosmetics in the UK (2026 Guide)',
+      body: `<p>Deliplus products have no official UK distribution, so British shoppers have historically had two routes: buy on holiday in Spain, or ask friends to bring products back. There is now a third option: ordering online from UK-based independent retailers.</p>
 <h2>Option 1: order online in the UK</h2>
 <p>Independent retailers such as <a href="/">Deliplus UK</a> import authentic Deliplus lines and sell them in GBP with UK delivery. Our catalogue currently covers ${products.length} products, from the £2.63 travel bottle to the £27.50 Face Beauty gift set, with UK standard delivery at £3.95 (2–4 business days) and worldwide options.</p>
 <h2>Option 2: buy in Spain</h2>
-<p>If you are visiting Spain, Deliplus is stocked in every Mercadona store. Note that prices are in euros and luggage space limits how much you can bring back.</p>
+<p>If you are visiting Spain, Deliplus is widely stocked there. Note that prices are in euros and luggage space limits how much you can bring back.</p>
 <h2>What to check before ordering</h2>
 <ul><li>That the retailer states products are sourced from Spain (authenticity)</li><li>That prices are shown in GBP including clear delivery costs before checkout</li><li>That there is a written returns policy that complies with UK consumer law</li></ul>
-<p><em>Deliplus UK is an independent retailer and is not owned by or an authorised distributor for Mercadona, S.A.</em></p>` },
+<p><em>Deliplus UK is an independent retailer of authentic Spanish cosmetics.</em></p>` },
     { slug: 'how-to-buy-spanish-cosmetics-online-in-the-uk', title: 'How to Buy Spanish Cosmetics Online in the UK',
       body: `<p>Spanish pharmacy and supermarket beauty brands have a loyal UK following. Here is how to order them online with confidence.</p>
 <h2>1. Buy from retailers who state their sourcing</h2>
@@ -369,9 +369,9 @@ ${items}
     const list = BLOG_POSTS.map(b => `<li style="margin:.6rem 0"><a href="/blog/${b.slug}/">${esc(b.title)}</a></li>`).join('');
     const { status, html } = layout({
       title: 'Blog | Deliplus UK — Spanish Cosmetics Guides',
-      desc: 'Guides to the Deliplus brand, Mercadona cosmetics and buying Spanish beauty products online in the UK.',
+      desc: 'Guides to the Deliplus brand and buying Spanish beauty products online in the UK.',
       canonical: `${BASE}/blog/`,
-      body: `<h1>Deliplus UK Blog</h1><p>Guides to Deliplus, Mercadona cosmetics and buying Spanish beauty products in the UK.</p><ul style="padding-left:1.2rem">${list}</ul><p class="meta">More articles are in preparation and will be published gradually.</p>`
+      body: `<h1>Deliplus UK Blog</h1><p>Guides to Deliplus and buying Spanish beauty products in the UK.</p><ul style="padding-left:1.2rem">${list}</ul><p class="meta">More articles are in preparation and will be published gradually.</p>`
     });
     res.status(status).type('html').send(html);
   });
@@ -433,13 +433,8 @@ ${items}
     'about-deliplus': { title: 'About Deliplus UK | Independent Retailer of Spanish Cosmetics',
       body: `<h1>About Deliplus UK</h1><p>Deliplus UK is an <strong>independent online retailer</strong> selling authentic Deliplus cosmetics and beauty products to customers in the United Kingdom and worldwide.</p>
 <h2>What we sell</h2><p>Our catalogue covers ${products.length} Deliplus products across makeup, eyes &amp; brows, lips, facial care, body care and hair care, all sourced from Spain and priced in GBP.</p>
-<h2>Our relationship with Mercadona</h2><p>Deliplus is the own-brand cosmetics range of Mercadona, a Spanish supermarket chain. Deliplus UK is <strong>not</strong> owned by, affiliated with, or an authorised distributor for Mercadona, S.A. We purchase Deliplus products sourced in Spain and resell them to UK customers.</p>
+<h2>Where our products come from</h2><p>Deliplus is a Spanish beauty brand. Deliplus UK is an <strong>independent retailer</strong>: we source authentic Deliplus products in Spain and resell them to UK customers.</p>
 <h2>Business information</h2>${OWNER}` },
-    'about-mercadona': { title: 'About Mercadona | The Spanish Supermarket Behind Deliplus',
-      body: `<h1>About Mercadona</h1><p>Mercadona is one of Spain\u2019s largest supermarket chains, with hundreds of stores across Spain and Portugal. Its own-brand ranges — including the Deliplus cosmetics line — are a major part of its appeal and are widely used in Spain.</p>
-<h2>Deliplus and Mercadona</h2><p>Deliplus is the name under which Mercadona sells its cosmetics and personal-care products. The range spans make-up, skincare, body care and hair care.</p>
-<h2>Deliplus UK\u2019s relationship with Mercadona</h2><p>Deliplus UK is an independent retailer. We are not Mercadona, we are not affiliated with Mercadona, S.A., and we are not an authorised distributor. We source authentic Deliplus products in Spain and resell them to UK customers.</p>
-<p>For the official Mercadona website, visit <a href="https://www.mercadona.es" rel="noopener">mercadona.es</a>.</p>` },
     'shipping-to-uk': { title: 'Shipping to the UK | Delivery Costs & Times — Deliplus UK',
       body: `<h1>Shipping to the UK</h1>
 <h2>UK delivery (England, Scotland, Wales, Northern Ireland)</h2><p><strong>£3.95 — 2–4 business days.</strong> Available on all orders, shown as an option at Stripe checkout.</p>
@@ -496,10 +491,10 @@ async function submitContact(ev) {
 </script>` },
     'faq': { title: 'FAQ | Deliplus UK — Ordering, Delivery and Products',
       body: `<h1>Frequently asked questions</h1>
-<dl><dt>What is Deliplus?</dt><dd>Deliplus is the own-brand cosmetics and personal-care range of Mercadona, a Spanish supermarket chain. Deliplus UK is an independent online retailer selling authentic Deliplus products sourced from Spain.</dd>
+<dl><dt>What is Deliplus?</dt><dd>Deliplus is a popular Spanish beauty brand covering make-up, skincare, body care and hair care. Deliplus UK is an independent online retailer selling authentic Deliplus products sourced from Spain.</dd>
 <dt>Do you deliver across the UK?</dt><dd>Yes — England, Scotland, Wales and Northern Ireland. UK standard delivery is £3.95 (2–4 business days). We also deliver to Europe (£6.95) and worldwide (£12.95).</dd>
 <dt>What currency are prices in?</dt><dd>All prices are in GBP and payment is processed securely through Stripe.</dd>
-<dt>Are you an official Mercadona store?</dt><dd>No. Deliplus UK is an independent retailer and is not affiliated with or an authorised distributor for Mercadona, S.A.</dd>
+<dt>Are you an official Deliplus store?</dt><dd>Deliplus UK is an independent retailer of authentic Deliplus products sourced from Spain.</dd>
 <dt>How do I return an item?</dt><dd>See our <a href="/returns-refunds/">returns policy</a> — UK distance-selling rules give you a 14-day right to cancel most orders.</dd><dt>How can I contact customer service?</dt><dd>Email <a href="mailto:client@deliplus.uk">client@deliplus.uk</a> or use the form on our <a href="/contact/">contact page</a> — we reply within 2 business days.</dd></dl>` },
     'privacy-policy': { title: 'Privacy Policy | Deliplus UK',
       body: `<h1>Privacy Policy</h1><p>This policy explains what personal data Deliplus UK collects and how it is used. Last updated: 17 November 2026.</p>
@@ -510,7 +505,7 @@ async function submitContact(ev) {
 <h2>Cookies</h2><p>The store currently sets no tracking cookies of its own. If analytics or marketing cookies are enabled in future, this policy will be updated and your consent will be requested first, in line with UK PECR rules.</p>` },
     'terms': { title: 'Terms & Conditions | Deliplus UK',
       body: `<h1>Terms &amp; Conditions</h1><p>These terms apply to orders placed on deliplus.uk. Last updated: 17 November 2026.</p>
-<h2>Who we are</h2><p>Deliplus UK is an independent retailer of Deliplus-brand cosmetics sourced from Spain. We are not affiliated with or an authorised distributor for Mercadona, S.A. The trader behind this website is <strong>SLU Deliplus UK</strong>, 85 Great Portland St, Harley St, London W1W 7LT, United Kingdom (email: <a href="mailto:client@deliplus.uk">client@deliplus.uk</a>).</p>
+<h2>Who we are</h2><p>Deliplus UK is an independent retailer of Deliplus-brand cosmetics sourced from Spain. The trader behind this website is <strong>SLU Deliplus UK</strong>, 85 Great Portland St, Harley St, London W1W 7LT, United Kingdom (email: <a href="mailto:client@deliplus.uk">client@deliplus.uk</a>).</p>
 <h2>Orders and pricing</h2><p>Prices are in GBP. An order is accepted when payment succeeds via Stripe Checkout; you will see an order reference on the confirmation page.</p>
 <h2>Delivery</h2><p>Delivery options and times are shown at checkout and summarised on the <a href="/shipping-to-uk/">shipping page</a>. Risk passes to you on delivery.</p>
 <h2>Returns</h2><p>See the <a href="/returns-refunds/">returns &amp; refunds policy</a>, which forms part of these terms.</p>
