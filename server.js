@@ -163,10 +163,6 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
   res.json({ received: true });
 });
 
-app.use(express.json());
-require('./seo')(app, productsData.products, path.join(__dirname, 'public'));
-app.use(express.static(path.join(__dirname, 'public')));
-
 /* SEO: /?add=N deep links must not be crawlable URLs — 301 to the hash version.
  * Hash fragments are never indexed, so this clears GSC "Page with redirect"/duplicate reports. */
 app.get('/', (req, res, next) => {
@@ -174,6 +170,10 @@ app.get('/', (req, res, next) => {
   if (add > 0) return res.redirect(301, '/#add=' + add);
   next();
 });
+
+app.use(express.json());
+require('./seo')(app, productsData.products, path.join(__dirname, 'public'));
+app.use(express.static(path.join(__dirname, 'public')));
 
 /* Public catalog — the browser never sends prices, only ids + quantities */
 app.get('/api/products', (req, res) => {
