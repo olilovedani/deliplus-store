@@ -184,8 +184,10 @@
             products = await res.json();
             renderCategories();
             renderProducts();
-            /* Support ?add=ID deep links from SEO product pages */
-            const addId = parseInt(new URLSearchParams(window.location.search).get('add'), 10);
+            /* Support #add=ID deep links from SEO product pages (hash = never crawled).
+             * Legacy ?add=ID is still honoured — it 301-redirects to the hash version. */
+            const hashAdd = (window.location.hash || '').match(/add=(\d+)/);
+            const addId = hashAdd ? parseInt(hashAdd[1], 10) : parseInt(new URLSearchParams(window.location.search).get('add'), 10);
             if (addId && products.find(p => p.id === addId)) { addToCart(addId); history.replaceState(null, '', '/'); }
             /* Restore category from URL hash (#makeup etc.) — keeps filtered views shareable */
             const hashCat = (location.hash || '').replace('#', '');

@@ -252,7 +252,7 @@ async function submitReview(ev, id) {
 <h2>About this product</h2>
 <p>${esc(p.name)} is part of the Deliplus range of authentic Spanish cosmetics and personal care. ${p.format ? `Supplied format: ${esc(p.format)}.` : ''} It is sourced from Spain and sold in the UK by Deliplus UK, an independent retailer.</p>
 ${INDEPENDENT}
-<p><a class="btn" style="display:inline-block;background:#047857;padding:.8rem 1.5rem;font-size:.9rem" href="/?add=${p.id}">Add to basket &amp; checkout</a></p>
+<p><a class="btn" style="display:inline-block;background:#047857;padding:.8rem 1.5rem;font-size:.9rem" href="/#add=${p.id}">Add to basket &amp; checkout</a></p>
 <p class="meta">You will be taken to the main store page with this item added to your basket. Checkout is handled securely by Stripe in GBP.</p>
 <h2>Delivery &amp; returns</h2>
 <p>UK standard delivery £3.95 (2–4 business days). Europe £6.95 (5–8 business days). Worldwide £12.95 (8–15 business days). See <a href="/shipping-to-uk/">shipping details</a> and the <a href="/returns-refunds/">returns policy</a>.</p>

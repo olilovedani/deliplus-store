@@ -167,6 +167,14 @@ app.use(express.json());
 require('./seo')(app, productsData.products, path.join(__dirname, 'public'));
 app.use(express.static(path.join(__dirname, 'public')));
 
+/* SEO: /?add=N deep links must not be crawlable URLs — 301 to the hash version.
+ * Hash fragments are never indexed, so this clears GSC "Page with redirect"/duplicate reports. */
+app.get('/', (req, res, next) => {
+  const add = parseInt(req.query.add, 10);
+  if (add > 0) return res.redirect(301, '/#add=' + add);
+  next();
+});
+
 /* Public catalog — the browser never sends prices, only ids + quantities */
 app.get('/api/products', (req, res) => {
   res.json(productsData.products.map(p => ({
