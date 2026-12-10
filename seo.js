@@ -240,7 +240,10 @@ async function submitReview(ev, id) {
       return res.status(404).type('html').send(html);
     }
     const wantSlug = `${p.id}-${slugify(p.name)}`;
-    if (req.params.idslug !== wantSlug) return res.redirect(301, `/product/${wantSlug}`);
+    if (req.params.idslug !== wantSlug) {
+      const qs = Object.entries(req.query).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
+      return res.redirect(301, `/product/${wantSlug}${qs ? '?' + qs : ''}`);
+    }
     const cat = CATS[p.category] || { label: p.category };
     const url = BASE + prodSlug(p);
     const desc = `${p.name} is a Deliplus ${cat.label.toLowerCase()} product — authentic Spanish cosmetics. ${p.format ? `Format: ${p.format}. ` : ''}Buy online in the UK for ${gbp(p.retailPrice)} with UK delivery (2–4 business days) and worldwide shipping.`;
