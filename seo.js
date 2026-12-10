@@ -274,7 +274,7 @@ ${related.length ? `<h2>Related products</h2><div class="grid">${related.map(pro
       title: `${p.name} | Buy Deliplus UK — ${gbp(p.retailPrice)}`,
       desc, canonical: url, body,
       jsonLd: [
-        { '@context': 'https://schema.org', '@type': 'Product', name: p.name, image: [p.image], description: desc, sku: p.sku, brand: { '@type': 'Brand', name: 'Deliplus' }, /* no GTIN/MPN: not verified — omitted rather than fabricated */ offers: { '@type': 'Offer', url, priceCurrency: 'GBP', price: p.retailPrice.toFixed(2), availability: p.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', itemCondition: 'https://schema.org/NewCondition', seller: { '@type': 'Organization', name: 'SLU Deliplus UK (independent retailer)' }, shippingDetails: SHIPPING_DETAILS, hasMerchantReturnPolicy: RETURN_POLICY } },
+        { '@context': 'https://schema.org', '@type': 'Product', name: p.name, image: [p.image.startsWith('http') ? p.image : BASE + p.image], description: desc, sku: p.sku, brand: { '@type': 'Brand', name: 'Deliplus' }, /* no GTIN/MPN: not verified — omitted rather than fabricated */ offers: { '@type': 'Offer', url, priceCurrency: 'GBP', price: p.retailPrice.toFixed(2), availability: p.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', itemCondition: 'https://schema.org/NewCondition', seller: { '@type': 'Organization', name: 'SLU Deliplus UK (independent retailer)' }, shippingDetails: SHIPPING_DETAILS, hasMerchantReturnPolicy: RETURN_POLICY } },
         { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Home', item: BASE + '/' },
           { '@type': 'ListItem', position: 2, name: cat.label, item: `${BASE}/category/${p.category}/` },
@@ -309,7 +309,7 @@ ${related.length ? `<h2>Related products</h2><div class="grid">${related.map(pro
     <title>${esc(p.name)}</title>
     <link>${esc(BASE + prodSlug(p))}</link>
     <description>${esc(p.name)} — authentic Deliplus product sourced from Spain. ${esc(p.format || '')}</description>
-    <g:image_link>${esc(p.image)}</g:image_link>
+    <g:image_link>${esc(p.image.startsWith('http') ? p.image : BASE + p.image)}</g:image_link>
     <g:condition>new</g:condition>
     <g:availability>in stock</g:availability>
     <g:price>${p.retailPrice.toFixed(2)} GBP</g:price>

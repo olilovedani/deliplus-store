@@ -251,7 +251,7 @@ app.post('/create-checkout-session', async (req, res) => {
       line_items.push({
         price_data: {
           currency: CURRENCY,
-          product_data: { name: product.name, images: [product.image] },
+          product_data: { name: product.name, images: [product.image.startsWith('http') ? product.image : (process.env.BASE_URL || 'https://deliplus.uk').replace(/\/$/, '') + product.image] },
           unit_amount: product.stripeUnitAmountCents, // integer pence, GBP
         },
         quantity: qty,
