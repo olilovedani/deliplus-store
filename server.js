@@ -645,7 +645,7 @@ th,td{text-align:left;padding:.5rem;border-bottom:1px solid #eef2f7;vertical-ali
 </div>
 </div>
 </div></div>
-<script src="/admin.js?v=6" defer></script></body></html>`);
+<script src="/admin.js?v=7" defer></script></body></html>`);
 });
 
 app.post('/admin/api/login', express.json(), (req, res) => {
@@ -761,7 +761,7 @@ app.get('/admin/api/business', async (req, res) => {
     }
     const delCharged = o.shippingCharged != null ? o.shippingCharged / 100 : null;
     const refunded = o.refundedCents != null ? o.refundedCents / 100 : 0;
-    const netProfit = (revenue != null && fee != null) ? fmt2(revenue - fee - (deliveryCost || 0) - (itemsCost || 0) - refunded) : null;
+    const netProfit = (revenue != null && fee != null) ? fmt2(revenue - (delCharged || 0) - fee - (deliveryCost || 0) - (itemsCost || 0) - refunded) : null;
     const missing = [];
     if (!costKnown) missing.push('cost');
     if (!deliveryKnown) missing.push('delivery');
@@ -774,7 +774,7 @@ app.get('/admin/api/business', async (req, res) => {
   const exact = rows.filter(r => !r.missing.includes('cost') && !r.missing.includes('delivery'));
   const delChargedSum = fmt2(rows.reduce((a, r) => a + (r.deliveryCharged || 0), 0));
   const delCostSum = fmt2(exact.reduce((a, r) => a + (r.deliveryCost || 0), 0));
-  const netNoCogs = fmt2(rows.reduce((a, r) => a + ((r.revenue || 0) - (r.fee || 0) - (r.deliveryCost || 0)), 0));
+  const netNoCogs = fmt2(rows.reduce((a, r) => a + ((r.goodsRevenue != null ? r.goodsRevenue : (r.revenue || 0)) - (r.fee || 0) - (r.deliveryCost || 0)), 0));
   const totals = { orders: rows.length, flagged: rows.length - exact.length, revenue: sum('revenue'), goodsRevenue: fmt2(rows.reduce((a, r) => a + (r.goodsRevenue || 0), 0)), deliveryCharged: delChargedSum, deliveryCost: delCostSum, deliveryNet: fmt2(delChargedSum - delCostSum), itemsCost: sum('itemsCost'), fees: sum('fee'), profit: fmt2(rows.reduce((a, r) => a + (r.netProfit || 0), 0)), exactOrders: exact.length, netNoCogs, refunds: fmt2(rows.reduce((a, r) => a + (r.refunded || 0), 0)) };
   rows.sort((a, b) => b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id)));
   res.json({ totals, orders: rows, settings: { defaultDeliveryCostGbp: st.defaultDeliveryCostGbp, fxRate: st.fxRate } });
