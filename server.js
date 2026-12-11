@@ -113,6 +113,7 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
         let firstPid = null;
         let firstProd = '';
         let lines = [];
+        let addrObj = null;
         if (!MOCK_STRIPE) {
           try {
             const li = await stripe.checkout.sessions.listLineItems(s.id, { limit: 50 });
@@ -126,6 +127,7 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
             if (ship && ship.address) {
               shipText = [ship.name, ship.address.line1, ship.address.line2, ship.address.city, ship.address.state, ship.address.postal_code, ship.address.country].filter(Boolean).join(', ');
             }
+            addrObj = { name: ship.name || '', line1: ship.address.line1 || '', line2: ship.address.line2 || '', city: ship.address.city || '', state: ship.address.state || '', postal_code: ship.address.postal_code || '', country: ship.address.country || '' };
           } catch (e) { console.error('Line-item fetch failed (non-blocking):', e.message); }
         }
         const orderText = [
@@ -170,7 +172,7 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
           const oEmail = String(m.client_email || (s.customer_details && s.customer_details.email) || '').toLowerCase();
           const oParts = String(m.client_address || '').split(',').map(x => x.trim()).filter(Boolean);
           const oCity = (oParts.length > 1 ? oParts[oParts.length - 2] : (oParts[0] || '')).toUpperCase().slice(0, 20);
-          oarr.unshift({ id: s.id, paymentIntent: s.payment_intent || '', receiptNumber: '', email: oEmail, name: String(m.client_name || '').trim().split(/\s+/)[0] || '', city: oCity, address: shipText, lines,
+          oarr.unshift({ id: s.id, paymentIntent: s.payment_intent || '', receiptNumber: '', email: oEmail, phone: String(m.client_phone || (s.customer_details && s.customer_details.phone) || ''), addr: addrObj, name: String(m.client_name || '').trim().split(/\s+/)[0] || '', city: oCity, address: shipText, lines,
             amount: s.amount_total, currency: s.currency, paymentStatus: s.payment_status, shipped: false, ts: Date.now(), items: itemsText });
           fsio2.writeFileSync(ofile, JSON.stringify(oarr.slice(0, 500), null, 1));
         } catch (e) { console.error('orders save failed:', e.message); }
@@ -623,7 +625,7 @@ th,td{text-align:left;padding:.5rem;border-bottom:1px solid #eef2f7;vertical-ali
 <div id="orders"></div>
 <p class="muted">Статусы: «Подтверждён — готовится к отправке» клиент видит как <em>Order confirmed — preparing for dispatch</em>; «Отправлен» — как <em>Shipped — on its way to you</em>.</p>
 </div></div>
-<script src="/admin.js?v=3" defer></script></body></html>`);
+<script src="/admin.js?v=4" defer></script></body></html>`);
 });
 
 app.post('/admin/api/login', express.json(), (req, res) => {
@@ -643,11 +645,32 @@ app.post('/admin/api/logout', (req, res) => {
   res.setHeader('Set-Cookie', 'dp_admin=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0');
   res.json({ ok: true });
 });
-app.get('/admin/api/orders', (req, res) => {
+app.get('/admin/api/orders', async (req, res) => {
   if (!adminAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
   try {
     const arr = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'orders.json'), 'utf8'));
-    res.json(arr.map(o => ({ id: o.id, orderNo: o.receiptNumber ? '#' + o.receiptNumber : ('DP-' + String(o.id).slice(-8).toUpperCase()), email: o.email, name: o.name, city: o.city, address: o.address || '', amount: o.amount, currency: o.currency, items: o.items, lines: o.lines || [], tracking: o.tracking || '', shipped: !!o.shipped, ts: o.ts })));
+    /* Backfill: older orders may miss full address / phone — fetch once from Stripe */
+    let dirty = false;
+    if (!MOCK_STRIPE) {
+      for (const o of arr) {
+        if ((!o.address || !o.addr || !o.phone) && /^cs_/.test(String(o.id))) {
+          try {
+            const sess = await stripe.checkout.sessions.retrieve(o.id);
+            const shp = (sess.collected_information && sess.collected_information.shipping_details) || null;
+            if (shp && shp.address) {
+              o.addr = { name: shp.name || '', line1: shp.address.line1 || '', line2: shp.address.line2 || '', city: shp.address.city || '', state: shp.address.state || '', postal_code: shp.address.postal_code || '', country: shp.address.country || '' };
+              o.address = [o.addr.name, o.addr.line1, o.addr.line2, o.addr.city, o.addr.state, o.addr.postal_code, o.addr.country].filter(Boolean).join(', ');
+            } else if (!o.address && sess.metadata) {
+              o.address = sess.metadata.client_address || '';
+            }
+            if (!o.phone) o.phone = String((sess.metadata && sess.metadata.client_phone) || (sess.customer_details && sess.customer_details.phone) || '');
+            dirty = true;
+          } catch (e) { break; }
+        }
+      }
+      if (dirty) { try { require('fs').writeFileSync(path.join(__dirname, 'data', 'orders.json'), JSON.stringify(arr, null, 1)); } catch (_) {} }
+    }
+    res.json(arr.map(o => ({ id: o.id, orderNo: o.receiptNumber ? '#' + o.receiptNumber : ('DP-' + String(o.id).slice(-8).toUpperCase()), email: o.email, name: o.name, city: o.city, address: o.address || '', phone: o.phone || '', addr: o.addr || null, amount: o.amount, currency: o.currency, items: o.items, lines: o.lines || [], tracking: o.tracking || '', shipped: !!o.shipped, ts: o.ts })));
   } catch (_) { res.json([]); }
 });
 app.post('/admin/api/set-status', express.json(), (req, res) => {

@@ -36,7 +36,7 @@ function esc(s) {
 function render() {
   const q = el('q').value.trim().toLowerCase();
   const rows = ORDERS.filter(function (o) {
-    return !q || (o.id + ' ' + o.email + ' ' + o.name + ' ' + o.city).toLowerCase().includes(q);
+    return !q || (o.id + ' ' + o.email + ' ' + o.name + ' ' + o.city + ' ' + (o.address || '')).toLowerCase().includes(q);
   });
   el('orders').innerHTML = rows.map(function (o) {
     const oid = String(o.id);
@@ -51,7 +51,7 @@ function render() {
             + '<img src="' + esc(im) + '" onerror="this.onerror=null;this.src=\'/img/jalea-real-nad-collagen-set.jpg\'" style="width:2.6rem;height:2.6rem;object-fit:contain;border:1px solid #eef2f7;border-radius:.4rem" alt="">'
             + '<span style="flex:1">' + esc(l.name) + ' × ' + l.qty + '</span><b>£' + (l.price != null ? l.price.toFixed(2) : '') + '</b></div>';
         }).join('') + '</div>' : '')
-      + (o.address ? '<p class="muted" style="margin:.3rem 0">📍 ' + esc(o.address) + '</p>' : '')
+      + addrBlockHtml(o)
       + '<div class="row"><select id="st-' + oid + '" onchange="stChange(\'' + oid + '\')">'
       + '<option value="preparing"' + (!o.shipped ? ' selected' : '') + '>Подтверждён — готовится к отправке</option>'
       + '<option value="shipped"' + (o.shipped ? ' selected' : '') + '>Отправлен</option>'
@@ -59,6 +59,54 @@ function render() {
       + '<input id="tr-' + oid + '" placeholder="Трек-номер (Royal Mail, Evri…)" value="' + esc(o.tracking || '') + '" style="margin-bottom:0;max-width:12rem;' + (o.shipped ? '' : 'display:none') + '">'
       + '<button onclick="save(\'' + oid + '\')">Сохранить</button> <span id="msg-' + oid + '"></span></div></div>';
   }).join('') || '<p class="muted">Заказов пока нет.</p>';
+}
+
+function countryName(c) {
+  const M = { GB: 'United Kingdom', IE: 'Ireland', ES: 'Spain', FR: 'France', DE: 'Germany', IT: 'Italy', NL: 'Netherlands', BE: 'Belgium', PT: 'Portugal', AT: 'Austria', PL: 'Poland', SE: 'Sweden', FI: 'Finland', DK: 'Denmark', GR: 'Greece', NO: 'Norway', LT: 'Lithuania', LV: 'Latvia', EE: 'Estonia', US: 'United States', CA: 'Canada', AU: 'Australia', NZ: 'New Zealand' };
+  c = String(c || '').toUpperCase();
+  return M[c] || c;
+}
+
+function addrLines(o) {
+  const a = o.addr;
+  if (a) {
+    return [a.name, a.line1, a.line2, [a.city, a.state, a.postal_code].filter(Boolean).join(', '), countryName(a.country)].filter(function (x) { return x && String(x).trim(); });
+  }
+  return String(o.address || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+}
+
+function addrBlockHtml(o) {
+  const lines = addrLines(o);
+  if (!lines.length && !o.phone) {
+    return '<p class="muted" style="margin:.3rem 0">Адрес не указан — проверьте сессию в Stripe Dashboard.</p>';
+  }
+  const head = lines.length ? lines[0] : '';
+  const rest = lines.slice(1);
+  return '<div style="margin:.4rem 0;padding:.55rem .7rem;background:#f8fafc;border:1px solid #e2e8f0;border-radius:.5rem;font-size:.85rem;line-height:1.45">'
+    + (head ? '<strong>📦 ' + esc(head) + '</strong><br>' : '')
+    + rest.map(esc).join('<br>')
+    + (rest.length ? '<br>' : '')
+    + '☎ ' + esc(o.phone || '—') + ' · ✉ ' + esc(o.email)
+    + ' <button onclick="copyAddr(\'' + String(o.id) + '\')" style="margin-left:.4rem;font-size:.72rem;padding:.15rem .5rem">Копировать адрес</button>'
+    + '<span id="cp-' + String(o.id) + '" class="ok" style="font-size:.72rem"></span></div>';
+}
+
+function addrText(o) {
+  const lines = addrLines(o);
+  return lines.join('\n') + '\nPhone: ' + (o.phone || '—') + '\nEmail: ' + (o.email || '—');
+}
+
+function copyAddr(id) {
+  const o = ORDERS.find(function (x) { return x.id === id; });
+  if (!o) return;
+  const t = addrText(o);
+  const done = function () { const s = el('cp-' + id); if (s) { s.textContent = 'Скопировано ✓'; setTimeout(function () { s.textContent = ''; }, 2000); } };
+  const ta = document.createElement('textarea');
+  ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  ta.remove();
+  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(done, done); } else { done(); }
 }
 
 function stChange(id) {
