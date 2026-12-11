@@ -341,48 +341,78 @@ function lookupAllowed(ip) {
   arr.push(now); LOOKUP_HITS.set(ip, arr);
   return true;
 }
-const GENERIC_NOT_FOUND = 'No order found for these details. Check the order reference (it starts with cs_) and the email you used at checkout.';
+const GENERIC_NOT_FOUND = 'No order found for these details. Check the receipt number on your receipt email (e.g. 1223-8742) and the email you used at checkout.';
 app.post('/api/order-status', express.json(), async (req, res) => {
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'ip');
   if (!lookupAllowed(ip)) return res.status(429).json({ error: 'Too many attempts. Please try again in an hour.' });
-  const orderId = String((req.body || {}).orderId || '').trim();
+  let ref = String((req.body || {}).orderId || '').trim();
   const email = String((req.body || {}).email || '').trim().toLowerCase();
-  if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(orderId) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
-    return res.status(400).json({ error: 'Enter your order reference (starts with cs_) and the email used at checkout.' });
+  /* Customers know the RECEIPT number from the Stripe receipt email (e.g. "#1223-8742").
+   * Normalise: strip a leading "Receipt", "#" and spaces. cs_… session references still work. */
+  ref = ref.replace(/^receipt/i, '').replace(/#/g, '').replace(/\s+/g, '');
+  const isSessionId = /^cs_(test|live)_[A-Za-z0-9]+$/.test(ref);
+  const isReceipt = /^\d{3,4}-\d{4,6}$/.test(ref);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || (!isSessionId && !isReceipt))
+    return res.status(400).json({ error: 'Enter the receipt number from your receipt email (e.g. 1223-8742) and the email you used at checkout.' });
   const matchEmail = e => e && String(e).toLowerCase() === email;
+  const readFile = () => { try { return JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'orders.json'), 'utf8')); } catch (_) { return []; } };
+  const saveFile = arr => { try { require('fs').writeFileSync(path.join(__dirname, 'data', 'orders.json'), JSON.stringify(arr, null, 1)); } catch (_) {} };
+  const publicView = o => ({ found: true, order: {
+    reference: o.receiptNumber ? '#' + o.receiptNumber : o.id,
+    status: o.shipped ? 'Shipped — on its way to you' : 'Order confirmed — preparing for dispatch',
+    placedAt: new Date(o.ts).toISOString().slice(0, 10),
+    items: o.items || '',
+    total: o.amount ? (o.amount / 100).toFixed(2) + ' ' + String(o.currency || 'gbp').toUpperCase() : '',
+    city: o.city || ''
+  } });
   try {
-    const oarr = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'orders.json'), 'utf8'));
-    const o = oarr.find(x => x.id === orderId);
+    const oarr = readFile();
+    const o = oarr.find(x => (x.receiptNumber && x.receiptNumber === ref) || x.id === ref);
     if (o) {
       if (!matchEmail(o.email)) return res.status(404).json({ error: GENERIC_NOT_FOUND });
-      return res.json({ found: true, order: {
-        reference: o.id,
-        status: o.shipped ? 'Shipped — on its way to you' : 'Order confirmed — preparing for dispatch',
-        placedAt: new Date(o.ts).toISOString().slice(0, 10),
-        items: o.items || '',
-        total: o.amount ? (o.amount / 100).toFixed(2) + ' ' + String(o.currency || 'gbp').toUpperCase() : '',
-        city: o.city || ''
-      } });
+      return res.json(publicView(o));
     }
   } catch (_) {}
   if (MOCK_STRIPE) return res.status(404).json({ error: GENERIC_NOT_FOUND });
   try {
-    const s = await stripe.checkout.sessions.retrieve(orderId);
-    const sessEmail = (s.metadata && s.metadata.client_email) || (s.customer_details && s.customer_details.email) || '';
-    if (s.payment_status !== 'paid' || !matchEmail(sessEmail)) return res.status(404).json({ error: GENERIC_NOT_FOUND });
-    let itemsText2 = '';
-    try {
-      const li = await stripe.checkout.sessions.listLineItems(orderId, { limit: 10 });
-      itemsText2 = li.data.map(l => (l.description || 'Item') + ' \u00d7 ' + l.quantity).join('; ');
-    } catch (_) {}
-    return res.json({ found: true, order: {
-      reference: s.id,
-      status: 'Order confirmed — preparing for dispatch',
-      placedAt: new Date(s.created * 1000).toISOString().slice(0, 10),
-      items: itemsText2,
-      total: (s.amount_total / 100).toFixed(2) + ' ' + String(s.currency || 'gbp').toUpperCase(),
-      city: ''
-    } });
+    if (isSessionId) {
+      const s = await stripe.checkout.sessions.retrieve(ref);
+      const sessEmail = (s.metadata && s.metadata.client_email) || (s.customer_details && s.customer_details.email) || '';
+      if (s.payment_status !== 'paid' || !matchEmail(sessEmail)) return res.status(404).json({ error: GENERIC_NOT_FOUND });
+      let items2 = '';
+      try {
+        const li = await stripe.checkout.sessions.listLineItems(ref, { limit: 10 });
+        items2 = li.data.map(l => (l.description || 'Item') + ' \u00d7 ' + l.quantity).join('; ');
+      } catch (_) {}
+      const rec = { id: s.id, paymentIntent: s.payment_intent || '', receiptNumber: '', email: String(sessEmail).toLowerCase(), name: ((s.metadata && s.metadata.client_name) || '').split(/\s+/)[0] || '', city: '', amount: s.amount_total, currency: s.currency, paymentStatus: s.payment_status, shipped: false, ts: (s.created || Math.floor(Date.now() / 1000)) * 1000, items: items2 };
+      const arr = readFile();
+      if (!arr.some(x => x.id === rec.id)) { arr.unshift(rec); saveFile(arr); }
+      return res.json(publicView(rec));
+    }
+    /* Receipt number: Stripe cannot search charges by receipt_number, so scan recent
+     * charges and match locally, then resolve the checkout session. */
+    const charges = await stripe.charges.list({ limit: 100 });
+    const ch = charges.data.find(c => c.receipt_number && c.receipt_number === ref);
+    if (!ch) return res.status(404).json({ error: GENERIC_NOT_FOUND });
+    const sl = await stripe.checkout.sessions.list({ payment_intent: ch.payment_intent, limit: 1 });
+    const sess = sl.data && sl.data[0];
+    const sessEmail = sess ? ((sess.metadata && sess.metadata.client_email) || (sess.customer_details && sess.customer_details.email) || '') : ((ch.billing_details && ch.billing_details.email) || '');
+    if (!matchEmail(sessEmail)) return res.status(404).json({ error: GENERIC_NOT_FOUND });
+    let items2 = '';
+    if (sess) {
+      try {
+        const li = await stripe.checkout.sessions.listLineItems(sess.id, { limit: 10 });
+        items2 = li.data.map(l => (l.description || 'Item') + ' \u00d7 ' + l.quantity).join('; ');
+      } catch (_) {}
+    }
+    const rec = { id: sess ? sess.id : ch.payment_intent, paymentIntent: ch.payment_intent, receiptNumber: ch.receipt_number, email: String(sessEmail).toLowerCase(), name: sess && sess.metadata ? ((sess.metadata.client_name || '').split(/\s+/)[0] || '') : '', city: '', amount: ch.amount, currency: ch.currency, paymentStatus: 'paid', shipped: false, ts: (sess && sess.created ? sess.created * 1000 : ch.created * 1000), items: items2 };
+    if (sess) {
+      const arr = readFile();
+      const ex = arr.find(x => x.id === rec.id);
+      if (!ex) { arr.unshift(rec); saveFile(arr); }
+      else if (!ex.receiptNumber) { ex.receiptNumber = ch.receipt_number; saveFile(arr); }
+    }
+    return res.json(publicView(rec));
   } catch (_) { return res.status(404).json({ error: GENERIC_NOT_FOUND }); }
 });
 
