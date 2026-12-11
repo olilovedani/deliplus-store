@@ -623,11 +623,29 @@ th,td{text-align:left;padding:.5rem;border-bottom:1px solid #eef2f7;vertical-ali
 <div id="panel-view" style="display:none">
 <div class="row" style="justify-content:space-between"><h1>Заказы</h1>
 <button id="logout" onclick="logout()">Выйти</button></div>
-<input id="q" placeholder="Поиск: номер заказа (cs_…) или e-mail" oninput="render()">
+<div class="row" style="margin:.8rem 0"><button id="tab-orders" onclick="showTab('orders')">Заказы</button><button id="tab-business" onclick="showTab('business')" style="background:#e2e8f0;color:#1f2937">Бизнес</button></div>
+<div id="view-orders"><input id="q" placeholder="Поиск: номер заказа (cs_…) или e-mail" oninput="render()">
 <div id="orders"></div>
 <p class="muted">Статусы: «Подтверждён — готовится к отправке» клиент видит как <em>Order confirmed — preparing for dispatch</em>; «Отправлен» — как <em>Shipped — on its way to you</em>.</p>
+</div>
+<div id="view-business" style="display:none">
+<h2 style="color:#047857;font-size:1.1rem">Бизнес — прибыль</h2>
+<div class="row" style="margin:.8rem 0"><label>С <input type="date" id="biz-from" style="max-width:10rem"></label><label>По <input type="date" id="biz-to" style="max-width:10rem"></label><button onclick="loadBiz()">Обновить</button></div>
+<div class="row" id="biz-cards"></div>
+<div class="card"><strong>Настройки затрат</strong>
+<div class="row" style="margin-top:.5rem"><label>Доставка по умолчанию, £<input type="number" step="0.01" min="0" id="set-delivery" style="max-width:7rem"></label><label>Курс EUR→GBP<input type="number" step="0.001" min="0" id="set-fx" style="max-width:6rem"></label><button onclick="saveBizSettings()">Сохранить</button><button style="background:#e2e8f0;color:#1f2937" onclick="bulkCosts()">Автозаполнение закупочных (закупка EUR × курс)</button></div>
+<p class="muted">Доставка по умолчанию — сколько вы платите перевозчику за заказ (можно переопределить у каждого заказа). Закупочная цена — за единицу товара; автозаполнение берёт закупочную базу EUR × курс, далее цену можно править вручную.</p>
+</div>
+<div class="card"><strong>Закупочные цены товаров</strong>
+<input id="cost-q" placeholder="Поиск товара по названию" oninput="renderCosts()">
+<div id="costs" style="max-height:24rem;overflow-y:auto"></div>
+</div>
+<div class="card"><strong>Прибыль по заказам</strong><div style="overflow-x:auto"><table id="biz-table"></table></div>
+<p class="muted">Выручка включает доставку, оплаченную покупателем. Прибыль = выручка − закупка − доставка (ваша, перевозчику) − комиссия Stripe. Заказы с неизвестными затратами помечены ⚠ и не входят в «точную» прибыль.</p>
+</div>
+</div>
 </div></div>
-<script src="/admin.js?v=4" defer></script></body></html>`);
+<script src="/admin.js?v=5" defer></script></body></html>`);
 });
 
 app.post('/admin/api/login', express.json(), (req, res) => {
@@ -691,6 +709,119 @@ app.get('/admin/api/orders', async (req, res) => {
     res.json(arr.map(o => ({ id: o.id, orderNo: o.receiptNumber ? '#' + o.receiptNumber : ('DP-' + String(o.id).slice(-8).toUpperCase()), email: o.email, name: o.name, city: o.city, address: o.address || '', phone: o.phone || '', addr: o.addr || null, amount: o.amount, currency: o.currency, items: o.items, lines: o.lines || [], tracking: o.tracking || '', shipped: !!o.shipped, ts: o.ts })));
   } catch (_) { res.json([]); }
 });
+/* ---- Business tab: profit = revenue - purchase cost - delivery - Stripe fee ---- */
+const SETTINGS_FILE = path.join(__dirname, 'data', 'settings.json');
+const fmt2 = n => Math.round(n * 100) / 100;
+const loadSettings = () => { try { return JSON.parse(require('fs').readFileSync(SETTINGS_FILE, 'utf8')); } catch (_) { return {}; } };
+const saveSettingsF = s => { try { require('fs').mkdirSync(path.join(__dirname, 'data'), { recursive: true }); require('fs').writeFileSync(SETTINGS_FILE, JSON.stringify(s, null, 1)); } catch (_) {} };
+
+app.get('/admin/api/business', async (req, res) => {
+  if (!adminAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
+  const st = Object.assign({ defaultDeliveryCostGbp: null, fxRate: 0.87 }, loadSettings());
+  const from = req.query.from ? new Date(String(req.query.from) + 'T00:00:00Z').getTime() : 0;
+  const to = req.query.to ? new Date(String(req.query.to) + 'T23:59:59Z').getTime() : Infinity;
+  let oarr = [];
+  try { oarr = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'orders.json'), 'utf8')); } catch (_) {}
+  const rows = [];
+  let dirty = false;
+  for (const o of oarr) {
+    const ts = o.ts || 0;
+    if (ts < from || ts > to) continue;
+    if (o.paymentStatus && o.paymentStatus !== 'paid') continue; /* exclude unpaid/refunded */
+    const revenue = o.amount != null ? o.amount / 100 : null;
+    /* purchase cost from line items (unit cost = product.costGbp, editable in admin) */
+    let itemsCost = 0; let costKnown = (o.lines || []).length > 0;
+    for (const l of (o.lines || [])) {
+      const p = (l.pid != null && CATALOG[l.pid]) ? CATALOG[l.pid] : Object.values(CATALOG).find(c => c.name === (l.name || ''));
+      const unit = p && p.costGbp != null ? +p.costGbp : null;
+      if (unit == null) costKnown = false; else itemsCost += unit * (l.qty || 1);
+    }
+    itemsCost = costKnown ? fmt2(itemsCost) : null;
+    const deliveryKnown = o.deliveryCost != null || st.defaultDeliveryCostGbp != null;
+    const deliveryCost = o.deliveryCost != null ? o.deliveryCost : st.defaultDeliveryCostGbp;
+    /* Stripe fee from balance_transaction (cached in orders.json) */
+    let fee = o.feeCents != null ? o.feeCents / 100 : null;
+    if (fee == null && !MOCK_STRIPE && /^cs_/.test(String(o.id))) {
+      try {
+        let pi = o.paymentIntent;
+        if (!pi) { const s = await stripe.checkout.sessions.retrieve(o.id); pi = s.payment_intent; o.paymentIntent = pi || ''; dirty = true; }
+        if (pi) {
+          const chl = await stripe.charges.list({ payment_intent: pi, limit: 1 });
+          const ch = chl.data && chl.data[0];
+          if (ch && ch.balance_transaction) {
+            const bt = await stripe.balanceTransactions.retrieve(ch.balance_transaction);
+            fee = bt.fee / 100; o.feeCents = bt.fee; dirty = true;
+          }
+        }
+      } catch (_) {}
+    }
+    const missing = [];
+    if (!costKnown) missing.push('cost');
+    if (!deliveryKnown) missing.push('delivery');
+    if (fee == null) missing.push('fee');
+    const profit = (revenue != null && itemsCost != null && deliveryKnown) ? fmt2(revenue - itemsCost - (deliveryCost || 0) - (fee || 0)) : null;
+    rows.push({ id: o.id, orderNo: o.receiptNumber ? '#' + o.receiptNumber : ('DP-' + String(o.id).slice(-8).toUpperCase()), date: new Date(ts).toISOString().slice(0, 10), email: o.email, name: o.name, revenue, itemsCost, deliveryCost: deliveryKnown ? deliveryCost : null, fee, profit, missing });
+  }
+  if (dirty) { try { require('fs').writeFileSync(path.join(__dirname, 'data', 'orders.json'), JSON.stringify(oarr, null, 1)); } catch (_) {} }
+  const sum = k => fmt2(rows.reduce((a, r) => a + (r[k] || 0), 0));
+  const exact = rows.filter(r => !r.missing.includes('cost') && !r.missing.includes('delivery'));
+  const totals = { orders: rows.length, flagged: rows.length - exact.length, revenue: sum('revenue'), itemsCost: sum('itemsCost'), deliveryCost: fmt2(exact.reduce((a, r) => a + (r.deliveryCost || 0), 0)), fees: sum('fee'), profit: fmt2(exact.reduce((a, r) => a + (r.profit || 0), 0)), exactOrders: exact.length };
+  rows.sort((a, b) => b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id)));
+  res.json({ totals, orders: rows, settings: { defaultDeliveryCostGbp: st.defaultDeliveryCostGbp, fxRate: st.fxRate } });
+});
+
+app.post('/admin/api/set-delivery', express.json(), (req, res) => {
+  if (!adminAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
+  const { orderId, cost } = req.body || {};
+  try {
+    const file = path.join(__dirname, 'data', 'orders.json');
+    const arr = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+    const o = arr.find(x => x.id === orderId);
+    if (!o) return res.status(404).json({ error: 'Заказ не найден' });
+    o.deliveryCost = (cost == null || cost === '') ? null : fmt2(+cost);
+    require('fs').writeFileSync(file, JSON.stringify(arr, null, 1));
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: 'Не удалось сохранить' }); }
+});
+
+app.post('/admin/api/business-settings', express.json(), (req, res) => {
+  if (!adminAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
+  const s = loadSettings(); const d = req.body || {};
+  if (d.defaultDeliveryCostGbp !== undefined) s.defaultDeliveryCostGbp = (d.defaultDeliveryCostGbp === '' || d.defaultDeliveryCostGbp == null) ? null : fmt2(+d.defaultDeliveryCostGbp);
+  if (d.fxRate !== undefined && d.fxRate !== '') s.fxRate = +d.fxRate;
+  saveSettingsF(s);
+  res.json({ ok: true, settings: s });
+});
+
+app.post('/admin/api/set-cost', express.json(), (req, res) => {
+  if (!adminAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
+  const d = req.body || {};
+  try {
+    const file = path.join(__dirname, 'products.json');
+    const data = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+    if (d.fxRate != null && d.fxRate !== '') {
+      /* bulk fill: purchase base (EUR) x FX rate, for products still without a cost */
+      const fx = +d.fxRate; let n = 0;
+      for (const p of data.products) {
+        if ((d.overwrite || p.costGbp == null) && Number.isFinite(+p.basePriceEur)) { p.costGbp = fmt2(+p.basePriceEur * fx); CATALOG[p.id].costGbp = p.costGbp; n++; }
+      }
+      require('fs').writeFileSync(file, JSON.stringify(data, null, 1));
+      return res.json({ ok: true, updated: n });
+    }
+    const p = data.products.find(x => x.id === +d.id);
+    if (!p) return res.status(404).json({ error: 'Товар не найден' });
+    p.costGbp = (d.cost === '' || d.cost == null) ? null : fmt2(+d.cost);
+    CATALOG[p.id].costGbp = p.costGbp;
+    require('fs').writeFileSync(file, JSON.stringify(data, null, 1));
+    res.json({ ok: true, costGbp: p.costGbp });
+  } catch (e) { res.status(500).json({ error: 'Не удалось сохранить' }); }
+});
+
+app.get('/admin/api/costs', (req, res) => {
+  if (!adminAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
+  res.json(Object.values(CATALOG).map(p => ({ id: p.id, name: p.name, basePriceEur: p.basePriceEur, costGbp: p.costGbp != null ? p.costGbp : null })).sort((a, b) => String(a.name).localeCompare(String(b.name))));
+});
+
 app.post('/admin/api/set-status', express.json(), (req, res) => {
   if (!adminAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
   const { orderId, shipped, tracking } = req.body || {};

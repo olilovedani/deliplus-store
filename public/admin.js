@@ -134,3 +134,77 @@ async function logout() {
 }
 
 el('p').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
+
+/* ---- Business tab ---- */
+let BIZ = null;
+let COSTS = [];
+function showTab(t) {
+  const orders = t === 'orders';
+  el('view-orders').style.display = orders ? '' : 'none';
+  el('view-business').style.display = orders ? 'none' : '';
+  el('tab-orders').style.background = orders ? '' : '#e2e8f0';
+  el('tab-orders').style.color = orders ? '' : '#1f2937';
+  el('tab-business').style.background = orders ? '#e2e8f0' : '';
+  el('tab-business').style.color = orders ? '#1f2937' : '';
+  if (!orders && !BIZ) loadBiz();
+}
+function gbp(n) { return n == null ? '—' : '£' + n.toFixed(2); }
+function bizCard(label, val) {
+  return '<div class="card" style="min-width:8rem"><div class="muted">' + label + '</div><strong style="font-size:1.05rem">' + val + '</strong></div>';
+}
+async function loadBiz() {
+  const r = await fetch('/admin/api/business?from=' + encodeURIComponent(el('biz-from').value) + '&to=' + encodeURIComponent(el('biz-to').value));
+  if (r.status === 401) { location.reload(); return; }
+  BIZ = await r.json();
+  if (el('set-delivery').value === '') el('set-delivery').value = BIZ.settings.defaultDeliveryCostGbp != null ? BIZ.settings.defaultDeliveryCostGbp : '';
+  if (el('set-fx').value === '') el('set-fx').value = BIZ.settings.fxRate != null ? BIZ.settings.fxRate : '';
+  const t = BIZ.totals;
+  el('biz-cards').innerHTML = bizCard('Заказов', t.orders) + bizCard('Выручка', gbp(t.revenue)) + bizCard('Закупка', gbp(t.itemsCost)) + bizCard('Доставка', gbp(t.deliveryCost)) + bizCard('Комиссия Stripe', gbp(t.fees))
+    + '<div class="card" style="min-width:10rem"><div class="muted">Прибыль (точная)</div><strong style="color:#047857;font-size:1.2rem">' + gbp(t.profit) + '</strong><div class="muted">' + t.exactOrders + ' из ' + t.orders + ' заказов' + (t.flagged ? ' · ⚠ ' + t.flagged + ' без затрат' : '') + '</div></div>';
+  const rows = BIZ.orders.map(function (o) {
+    const flags = o.missing.map(function (m) { return m === 'cost' ? '⚠ нет закупочной цены' : m === 'delivery' ? '⚠ нет стоимости доставки' : 'нет комиссии Stripe'; }).join(', ');
+    return '<tr><td>' + o.date + '</td><td>' + esc(o.orderNo) + '<br><span class="muted">' + esc(o.name || '') + '</span></td>'
+      + '<td>' + gbp(o.revenue) + '</td>'
+      + '<td>' + (o.itemsCost == null ? '<span class="muted">⚠ нет данных</span>' : gbp(o.itemsCost)) + '</td>'
+      + '<td><input id="dlv-' + o.id + '" type="number" step="0.01" min="0" value="' + (o.deliveryCost != null ? o.deliveryCost : '') + '" placeholder="—"></td>'
+      + '<td>' + gbp(o.fee) + '</td>'
+      + '<td>' + (o.profit == null ? '<span class="muted">' + (flags || '—') + '</span>' : '<b style="color:' + (o.profit >= 0 ? '#047857' : '#dc2626') + '">' + gbp(o.profit) + '</b>') + '</td>'
+      + '<td><button onclick="saveDelivery(\'' + o.id + '\')" title="Сохранить доставку">✓</button></td></tr>';
+  }).join('');
+  el('biz-table').innerHTML = '<thead><tr><th>Дата</th><th>Заказ</th><th>Выручка</th><th>Закупка</th><th>Доставка £</th><th>Комиссия</th><th>Прибыль</th><th></th></tr></thead><tbody>' + rows + '</tbody>';
+}
+async function saveDelivery(id) {
+  const v = el('dlv-' + id).value;
+  const r = await fetch('/admin/api/set-delivery', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: id, cost: v === '' ? null : +v }) });
+  if (r.ok) loadBiz();
+}
+async function saveBizSettings() {
+  const r = await fetch('/admin/api/business-settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ defaultDeliveryCostGbp: el('set-delivery').value, fxRate: el('set-fx').value }) });
+  if (r.ok) loadBiz();
+}
+async function bulkCosts() {
+  if (!confirm('Заполнить закупочные цены для товаров без цены: закупочная база EUR × курс?')) return;
+  const r = await fetch('/admin/api/set-cost', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fxRate: el('set-fx').value || 0.87 }) });
+  const d = await r.json().catch(function () { return {}; });
+  if (r.ok) { alert('Обновлено товаров: ' + d.updated); loadCosts(); loadBiz(); }
+}
+async function loadCosts() {
+  const r = await fetch('/admin/api/costs');
+  if (!r.ok) return;
+  COSTS = await r.json();
+  renderCosts();
+}
+function renderCosts() {
+  const q = (el('cost-q').value || '').trim().toLowerCase();
+  const list = COSTS.filter(function (p) { return !q || p.name.toLowerCase().includes(q); }).slice(0, 40);
+  el('costs').innerHTML = list.map(function (p) {
+    return '<div class="line"><span style="flex:1">' + esc(p.name) + ' <span class="muted">(закупка EUR ' + p.basePriceEur + ')</span></span>'
+      + '<input id="cost-' + p.id + '" type="number" step="0.01" min="0" value="' + (p.costGbp != null ? p.costGbp : '') + '" placeholder="£" style="max-width:6rem;margin-bottom:0">'
+      + '<button onclick="saveCost(' + p.id + ')" style="padding:.3rem .7rem">✓</button></div>';
+  }).join('') || '<p class="muted">Ничего не найдено.</p>';
+}
+async function saveCost(id) {
+  const v = el('cost-' + id).value;
+  const r = await fetch('/admin/api/set-cost', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id, cost: v === '' ? null : +v }) });
+  if (r.ok) { const p = COSTS.find(function (x) { return x.id === id; }); if (p) p.costGbp = v === '' ? null : +v; }
+}
