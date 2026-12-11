@@ -310,7 +310,7 @@ function lookupAllowed(ip) {
   arr.push(now); LOOKUP_HITS.set(ip, arr);
   return true;
 }
-const GENERIC_NOT_FOUND = 'No order found for these details. Check the receipt number on your receipt email (e.g. 1223-8742) and the email you used at checkout.';
+const GENERIC_NOT_FOUND = 'No order found for these details. Check your order reference (DP-… or receipt number like 1223-8742) and the email you used at checkout.';
 app.post('/api/order-status', express.json(), async (req, res) => {
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'ip');
   if (!lookupAllowed(ip)) return res.status(429).json({ error: 'Too many attempts. Please try again in an hour.' });
@@ -321,8 +321,9 @@ app.post('/api/order-status', express.json(), async (req, res) => {
   ref = ref.replace(/^receipt/i, '').replace(/#/g, '').replace(/\s+/g, '');
   const isSessionId = /^cs_(test|live)_[A-Za-z0-9]+$/.test(ref);
   const isReceipt = /^\d{3,4}-\d{4,6}$/.test(ref);
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || (!isSessionId && !isReceipt))
-    return res.status(400).json({ error: 'Enter the receipt number from your receipt email (e.g. 1223-8742) and the email you used at checkout.' });
+  const isDpRef = /^DP-[A-Z0-9]{6,10}$/.test(ref);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || (!isSessionId && !isReceipt && !isDpRef))
+    return res.status(400).json({ error: 'Enter your order reference (the DP- number from the site, or the receipt number like 1223-8742 from your receipt email) and the email you used at checkout.' });
   const matchEmail = e => e && String(e).toLowerCase() === email;
   const readFile = () => { try { return JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'orders.json'), 'utf8')); } catch (_) { return []; } };
   const saveFile = arr => { try { require('fs').writeFileSync(path.join(__dirname, 'data', 'orders.json'), JSON.stringify(arr, null, 1)); } catch (_) {} };
@@ -338,7 +339,8 @@ app.post('/api/order-status', express.json(), async (req, res) => {
   } });
   try {
     const oarr = readFile();
-    const o = oarr.find(x => (x.receiptNumber && x.receiptNumber === ref) || x.id === ref);
+    const dpOf = x => 'DP-' + String(x.id).slice(-8).toUpperCase();
+    const o = oarr.find(x => (x.receiptNumber && x.receiptNumber === ref) || x.id === ref || (isDpRef && dpOf(x) === ref));
     if (o) {
       if (!matchEmail(o.email)) return res.status(404).json({ error: GENERIC_NOT_FOUND });
       /* Backfill once: older orders stored before lines/address were added */
