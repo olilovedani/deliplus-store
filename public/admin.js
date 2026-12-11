@@ -160,7 +160,8 @@ async function loadBiz() {
   if (el('set-fx').value === '') el('set-fx').value = BIZ.settings.fxRate != null ? BIZ.settings.fxRate : '';
   const t = BIZ.totals;
   el('biz-cards').innerHTML = bizCard('Заказов', t.orders) + bizCard('Выручка (всего)', gbp(t.revenue)) + bizCard('— из неё доставка (клиент)', gbp(t.deliveryCharged)) + bizCard('Выручка (товары)', gbp(t.goodsRevenue)) + bizCard('Закупка', gbp(t.itemsCost)) + bizCard('Доставка (наша, перевозчику)', gbp(t.deliveryCost)) + bizCard('Маржа доставки', gbp(t.deliveryNet)) + bizCard('Комиссия Stripe', gbp(t.fees))
-    + '<div class="card" style="min-width:10rem"><div class="muted">Прибыль (точная)</div><strong style="color:#047857;font-size:1.2rem">' + gbp(t.profit) + '</strong><div class="muted">' + t.exactOrders + ' из ' + t.orders + ' заказов' + (t.flagged ? ' · ⚠ ' + t.flagged + ' без затрат' : '') + '</div></div>';
+    + '<div class="card" style="min-width:12rem;border:2px solid #047857"><div class="muted">ЧИСТАЯ ПРИБЫЛЬ</div><strong style="color:#047857;font-size:1.35rem">' + gbp(t.profit) + '</strong><div class="muted">' + t.exactOrders + ' из ' + t.orders + ' заказов — со всеми затратами' + (t.flagged ? ' · ⚠ ' + t.flagged + ' без закупки/доставки' : '') + '</div></div>'
+    + '<div class="card" style="min-width:12rem"><div class="muted">Чистая прибыль (без закупки)</div><strong style="font-size:1.1rem">' + gbp(t.netNoCogs) + '</strong><div class="muted">оценка: выручка − комиссия − наша доставка, ещё без себестоимости товаров</div></div>';
   const rows = BIZ.orders.map(function (o) {
     const flags = o.missing.map(function (m) { return m === 'cost' ? '⚠ нет закупочной цены' : m === 'delivery' ? '⚠ нет стоимости доставки' : 'нет комиссии Stripe'; }).join(', ');
     return '<tr><td>' + o.date + '</td><td>' + esc(o.orderNo) + '<br><span class="muted">' + esc(o.name || '') + '</span></td>'
@@ -168,7 +169,7 @@ async function loadBiz() {
       + '<td>' + (o.itemsCost == null ? '<span class="muted">⚠ нет данных</span>' : gbp(o.itemsCost)) + '</td>'
       + '<td><input title="Сколько вы платите перевозчику за этот заказ" id="dlv-' + o.id + '" type="number" step="0.01" min="0" value="' + (o.deliveryCost != null ? o.deliveryCost : '') + '" placeholder="—"></td>'
       + '<td>' + gbp(o.fee) + '</td>'
-      + '<td>' + (o.profit == null ? '<span class="muted">' + (flags || '—') + '</span>' : '<b style="color:' + (o.profit >= 0 ? '#047857' : '#dc2626') + '">' + gbp(o.profit) + '</b>') + '</td>'
+      + '<td>' + (o.netProfit == null ? '<span class="muted">нет комиссии Stripe</span>' : '<b style="color:' + (o.netProfit >= 0 ? '#047857' : '#dc2626') + '">' + gbp(o.netProfit) + '</b>' + (o.itemsCost == null ? '<br><span class="muted">без закупки</span>' : '')) + '</td>'
       + '<td><button onclick="saveDelivery(\'' + o.id + '\')" title="Сохранить доставку">✓</button></td></tr>';
   }).join('');
   el('biz-table').innerHTML = '<thead><tr><th>Дата</th><th>Заказ</th><th>Выручка</th><th>Закупка</th><th>Доставка £</th><th>Комиссия</th><th>Прибыль</th><th></th></tr></thead><tbody>' + rows + '</tbody>';

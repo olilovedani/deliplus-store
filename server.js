@@ -755,23 +755,27 @@ app.get('/admin/api/business', async (req, res) => {
             const bt = await stripe.balanceTransactions.retrieve(ch.balance_transaction);
             fee = bt.fee / 100; o.feeCents = bt.fee; dirty = true;
           }
+          if (ch && (ch.refunded || ch.amount_refunded > 0)) { o.refundedCents = ch.amount_refunded; dirty = true; }
         }
       } catch (_) {}
     }
     const delCharged = o.shippingCharged != null ? o.shippingCharged / 100 : null;
+    const refunded = o.refundedCents != null ? o.refundedCents / 100 : 0;
+    const netProfit = (revenue != null && fee != null) ? fmt2(revenue - fee - (deliveryCost || 0) - (itemsCost || 0) - refunded) : null;
     const missing = [];
     if (!costKnown) missing.push('cost');
     if (!deliveryKnown) missing.push('delivery');
     if (fee == null) missing.push('fee');
     const profit = (revenue != null && itemsCost != null && deliveryKnown) ? fmt2(revenue - itemsCost - (deliveryCost || 0) - (fee || 0)) : null;
-    rows.push({ id: o.id, orderNo: o.receiptNumber ? '#' + o.receiptNumber : ('DP-' + String(o.id).slice(-8).toUpperCase()), date: new Date(ts).toISOString().slice(0, 10), email: o.email, name: o.name, deliveryCharged: delCharged, goodsRevenue: revenue != null ? fmt2(revenue - (delCharged || 0)) : null, revenue, itemsCost, deliveryCost: deliveryKnown ? deliveryCost : null, fee, profit, missing });
+    rows.push({ id: o.id, orderNo: o.receiptNumber ? '#' + o.receiptNumber : ('DP-' + String(o.id).slice(-8).toUpperCase()), date: new Date(ts).toISOString().slice(0, 10), email: o.email, name: o.name, deliveryCharged: delCharged, goodsRevenue: revenue != null ? fmt2(revenue - (delCharged || 0)) : null, revenue, itemsCost, deliveryCost: deliveryKnown ? deliveryCost : null, fee, profit, netProfit: revenue != null && fee != null ? netProfit : null, refunded, missing });
   }
   if (dirty) { try { require('fs').writeFileSync(path.join(__dirname, 'data', 'orders.json'), JSON.stringify(oarr, null, 1)); } catch (_) {} }
   const sum = k => fmt2(rows.reduce((a, r) => a + (r[k] || 0), 0));
   const exact = rows.filter(r => !r.missing.includes('cost') && !r.missing.includes('delivery'));
   const delChargedSum = fmt2(rows.reduce((a, r) => a + (r.deliveryCharged || 0), 0));
   const delCostSum = fmt2(exact.reduce((a, r) => a + (r.deliveryCost || 0), 0));
-  const totals = { orders: rows.length, flagged: rows.length - exact.length, revenue: sum('revenue'), goodsRevenue: fmt2(rows.reduce((a, r) => a + (r.goodsRevenue || 0), 0)), deliveryCharged: delChargedSum, deliveryCost: delCostSum, deliveryNet: fmt2(delChargedSum - delCostSum), itemsCost: sum('itemsCost'), fees: sum('fee'), profit: fmt2(exact.reduce((a, r) => a + (r.profit || 0), 0)), exactOrders: exact.length };
+  const netNoCogs = fmt2(rows.reduce((a, r) => a + ((r.revenue || 0) - (r.fee || 0) - (r.deliveryCost || 0)), 0));
+  const totals = { orders: rows.length, flagged: rows.length - exact.length, revenue: sum('revenue'), goodsRevenue: fmt2(rows.reduce((a, r) => a + (r.goodsRevenue || 0), 0)), deliveryCharged: delChargedSum, deliveryCost: delCostSum, deliveryNet: fmt2(delChargedSum - delCostSum), itemsCost: sum('itemsCost'), fees: sum('fee'), profit: fmt2(exact.reduce((a, r) => a + (r.profit || 0), 0)), exactOrders: exact.length, netNoCogs, refunds: fmt2(rows.reduce((a, r) => a + (r.refunded || 0), 0)) };
   rows.sort((a, b) => b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id)));
   res.json({ totals, orders: rows, settings: { defaultDeliveryCostGbp: st.defaultDeliveryCostGbp, fxRate: st.fxRate } });
 });
