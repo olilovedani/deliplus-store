@@ -18,3 +18,5 @@ npm-debug.log*
 # Build/test artifacts
 coverage/
 .nyc_output/
+
+data/

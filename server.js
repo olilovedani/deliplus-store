@@ -108,10 +108,16 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
         /* Pull REAL purchased products + shipping address from Stripe (source of truth) */
         let itemsText = '';
         let shipText = m.client_address || '';
+        let firstImg = '';
+        let firstPid = null;
+        let firstProd = '';
         if (!MOCK_STRIPE) {
           try {
             const li = await stripe.checkout.sessions.listLineItems(s.id, { limit: 50 });
             itemsText = li.data.map(l => '  • ' + (l.description || 'Item') + ' × ' + l.quantity + ' — ' + ((l.amount_total || 0) / 100).toFixed(2) + ' ' + (s.currency || 'gbp').toUpperCase()).join('\n');
+            const firstLi = li.data && li.data[0];
+            const catMatch = firstLi && Object.values(CATALOG).find(c => c.name === firstLi.description);
+            if (catMatch) { firstImg = catMatch.image; firstPid = catMatch.id; firstProd = catMatch.name; }
             const ship = (s.collected_information && s.collected_information.shipping_details) || null;
             if (ship && ship.address) {
               shipText = [ship.name, ship.address.line1, ship.address.line2, ship.address.city, ship.address.state, ship.address.postal_code, ship.address.country].filter(Boolean).join(', ');
@@ -132,6 +138,22 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
           '',
           'Session: ' + s.id
         ].join('\n');
+        /* Social-proof popup feed: REAL orders only (UK DMCC Act 2024 - no fabricated purchases) */
+        try {
+          const fsio = require('fs');
+          const dataDir = path.join(__dirname, 'data');
+          fsio.mkdirSync(dataDir, { recursive: true });
+          const file = path.join(dataDir, 'recent-orders.json');
+          let arr = [];
+          try { arr = JSON.parse(fsio.readFileSync(file, 'utf8')); } catch (_) {}
+          const firstName = String(m.client_name || '').trim().split(/\s+/)[0] || 'A customer';
+          const parts = String(m.client_address || '').split(',').map(x => x.trim()).filter(Boolean);
+          const skip = parts.filter(p2 => { const t = p2.replace(/\s+/g, ''); return !t || /^[0-9]/.test(t) || /^[A-Z]{2,3}$/.test(t); });
+          const candidates = parts.filter(p2 => !skip.includes(p2));
+          const cityFromAddr = (candidates.length ? candidates[candidates.length - 1] : '').toUpperCase().slice(0, 20);
+          arr.unshift({ ts: Date.now(), name: firstName, city: cityFromAddr, product: firstProd || 'a Deliplus product', pid: firstPid, image: firstImg });
+          fsio.writeFileSync(file, JSON.stringify(arr.slice(0, 20), null, 1));
+        } catch (e) { console.error('recent-orders save failed:', e.message); }
         try {
           const r = await fetch('https://formsubmit.co/ajax/deliplus.uk@gmail.com', {
             method: 'POST',
@@ -174,6 +196,16 @@ app.get('/', (req, res, next) => {
 app.use(express.json());
 require('./seo')(app, productsData.products, path.join(__dirname, 'public'));
 app.use(express.static(path.join(__dirname, 'public')));
+
+/* Social-proof popup: recent REAL orders (anonymised: first name + city), last 48h */
+app.get('/api/recent-orders', (req, res) => {
+  try {
+    let arr = [];
+    try { arr = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'recent-orders.json'), 'utf8')); } catch (_) {}
+    const cutoff = Date.now() - 48 * 3600 * 1000;
+    res.json(arr.filter(o => o && o.ts >= cutoff).slice(0, 20));
+  } catch (_) { res.json([]); }
+});
 
 /* Public catalog — the browser never sends prices, only ids + quantities */
 app.get('/api/products', (req, res) => {

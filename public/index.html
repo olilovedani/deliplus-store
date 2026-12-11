@@ -440,5 +440,55 @@
         bindSearch('product-search-mobile');
         loadProducts();
     </script>
+
+        <!-- Social-proof popup: real orders only (webhook -> data/recent-orders.json) -->
+        <div id="social-proof" class="fixed left-3 right-20 sm:right-auto sm:left-5 sm:max-w-sm z-[60] bg-white border border-[#006838] rounded-2xl shadow-lg p-3 flex gap-3 items-start" style="display:none; bottom: 5.5rem;">
+            <img id="sp-img" src="" alt="" class="w-12 h-12 object-contain rounded-lg border border-gray-100 flex-shrink-0">
+            <div class="flex-1 text-xs leading-snug min-w-0">
+                <p class="font-bold text-[#007A48] text-sm">&#128722; Someone just ordered!</p>
+                <p class="text-gray-700 mt-0.5">&#128100; <span id="sp-who"></span> has just bought:</p>
+                <p class="font-bold text-[#007A48] truncate" id="sp-product"></p>
+                <p class="text-gray-500 mt-0.5">&#9989; Verified order &middot; <span id="sp-time"></span></p>
+            </div>
+            <button onclick="closeSocialProof()" class="text-gray-400 hover:text-gray-600 font-bold text-lg leading-none" aria-label="Close notification">&times;</button>
+        </div>
+        <script>
+            (async function socialProof() {
+                if (sessionStorage.getItem('sp-dismissed')) return;
+                let orders = [];
+                try { orders = await (await fetch('/api/recent-orders')).json(); } catch (e) { return; }
+                if (!Array.isArray(orders) || orders.length === 0) return;
+                const el = document.getElementById('social-proof');
+                let i = 0;
+                const timeAgo = ts => {
+                    const min = Math.floor((Date.now() - ts) / 60000);
+                    if (min < 1) return 'just now';
+                    if (min < 60) return min + ' minutes ago';
+                    const hh = Math.floor(min / 60);
+                    if (hh < 24) return hh + (hh === 1 ? ' hour ago' : ' hours ago');
+                    const d = Math.floor(hh / 24);
+                    return d + (d === 1 ? ' day ago' : ' days ago');
+                };
+                function show() {
+                    const o = orders[i % orders.length]; i++;
+                    const img = document.getElementById('sp-img');
+                    img.src = o.image && o.image.startsWith('http') ? o.image : (location.origin + (o.image || ''));
+                    img.alt = o.product || 'Deliplus product';
+                    document.getElementById('sp-who').textContent = o.name + (o.city ? ' from ' + o.city : '');
+                    const pl = document.getElementById('sp-product');
+                    pl.textContent = o.product;
+                    pl.onclick = o.pid ? function () { location.href = '/#add=' + o.pid; } : null;
+                    document.getElementById('sp-time').textContent = timeAgo(o.ts);
+                    el.style.display = 'flex';
+                    setTimeout(function () { el.style.display = 'none'; }, 7000);
+                }
+                show();
+                setInterval(show, 30000);
+            })();
+            function closeSocialProof() {
+                document.getElementById('social-proof').style.display = 'none';
+                sessionStorage.setItem('sp-dismissed', '1');
+            }
+        </script>
 </body>
 </html>
