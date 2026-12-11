@@ -339,6 +339,26 @@ app.post('/api/order-status', express.json(), async (req, res) => {
     const o = oarr.find(x => (x.receiptNumber && x.receiptNumber === ref) || x.id === ref);
     if (o) {
       if (!matchEmail(o.email)) return res.status(404).json({ error: GENERIC_NOT_FOUND });
+      /* Backfill once: older orders stored before lines/address were added */
+      if ((!o.lines || !o.lines.length || !o.address) && !MOCK_STRIPE) {
+        try {
+          const sid = /^cs_/.test(o.id) ? o.id : null;
+          const sess = sid ? await stripe.checkout.sessions.retrieve(sid) : await stripe.checkout.sessions.retrieve(o.id);
+          const li = await stripe.checkout.sessions.listLineItems(sess.id, { limit: 10 });
+          o.lines = li.data.map(l => {
+            const p = Object.values(CATALOG).find(c => c.name === (l.description || ''));
+            return { name: (l.description || 'Item'), qty: l.quantity || 1, price: +((l.amount_total || 0) / 100).toFixed(2), image: p ? p.image : '', pid: p ? p.id : null };
+          });
+          if (!o.items) o.items = li.data.map(l => (l.description || 'Item') + ' \u00d7 ' + l.quantity).join('; ');
+          const shp = (sess.collected_information && sess.collected_information.shipping_details) || null;
+          if (!o.address) o.address = shp && shp.address ? [shp.name, shp.address.line1, shp.address.line2, shp.address.city, shp.address.state, shp.address.postal_code, shp.address.country].filter(Boolean).join(', ') : ((sess.metadata && sess.metadata.client_address) || '');
+          if (!o.receiptNumber && sess.id === o.id) {
+            const chl = await stripe.charges.list({ payment_intent: sess.payment_intent, limit: 1 });
+            if (chl.data[0] && chl.data[0].receipt_number) o.receiptNumber = chl.data[0].receipt_number;
+          }
+          saveFile(oarr);
+        } catch (_) {}
+      }
       return res.json(publicView(o));
     }
   } catch (_) {}
