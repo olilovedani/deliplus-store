@@ -41,11 +41,17 @@ function render() {
   el('orders').innerHTML = rows.map(function (o) {
     const oid = String(o.id);
     return '<div class="card"><div class="row" style="justify-content:space-between">'
-      + '<div><strong>' + esc(oid.slice(0, 24)) + '…</strong><br><span class="muted">'
+      + '<div><strong>' + esc(o.orderNo || oid) + '</strong><br><span class="muted">'
       + new Date(o.ts).toLocaleDateString('ru-RU') + ' · ' + esc(o.name || '') + (o.city ? ' · ' + esc(o.city) : '') + ' · ' + esc(o.email) + '</span></div>'
       + '<div style="text-align:right"><strong>' + (o.amount ? (o.amount / 100).toFixed(2) + ' ' + String(o.currency || 'gbp').toUpperCase() : '') + '</strong><br>'
       + (o.shipped ? '<span class="pill s">Отправлен</span>' : '<span class="pill">Подтверждён</span>') + '</div></div>'
-      + (o.items ? '<p class="muted" style="margin:.4rem 0">' + esc(o.items).replace(/\n/g, ' · ') + '</p>' : '')
+      + ((o.lines && o.lines.length) ? '<div style="margin:.5rem 0">' + o.lines.map(function (l) {
+          const im = l.image || '/img/jalea-real-nad-collagen-set.jpg';
+          return '<div style="display:flex;align-items:center;gap:.5rem;padding:.25rem 0;font-size:.82rem">'
+            + '<img src="' + esc(im) + '" onerror="this.onerror=null;this.src=\'/img/jalea-real-nad-collagen-set.jpg\'" style="width:2.6rem;height:2.6rem;object-fit:contain;border:1px solid #eef2f7;border-radius:.4rem" alt="">'
+            + '<span style="flex:1">' + esc(l.name) + ' × ' + l.qty + '</span><b>£' + (l.price != null ? l.price.toFixed(2) : '') + '</b></div>';
+        }).join('') + '</div>' : '')
+      + (o.address ? '<p class="muted" style="margin:.3rem 0">📍 ' + esc(o.address) + '</p>' : '')
       + '<div class="row"><select id="st-' + oid + '" onchange="stChange(\'' + oid + '\')">'
       + '<option value="preparing"' + (!o.shipped ? ' selected' : '') + '>Подтверждён — готовится к отправке</option>'
       + '<option value="shipped"' + (o.shipped ? ' selected' : '') + '>Отправлен</option>'
