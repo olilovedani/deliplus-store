@@ -151,7 +151,11 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
           const skip = parts.filter(p2 => { const t = p2.replace(/\s+/g, ''); return !t || /^[0-9]/.test(t) || /^[A-Z]{2,3}$/.test(t); });
           const candidates = parts.filter(p2 => !skip.includes(p2));
           const cityFromAddr = (candidates.length ? candidates[candidates.length - 1] : '').toUpperCase().slice(0, 20);
-          arr.unshift({ ts: Date.now(), name: firstName, city: cityFromAddr, product: firstProd || 'a Deliplus product', pid: firstPid, image: firstImg });
+          arr.unshift({ ts: Date.now(), name: firstName, city: cityFromAddr, product: firstProd || 'a Deliplus product', pid: firstPid, image: firstImg,
+            email: String(m.client_email || (s.customer_details && s.customer_details.email) || '').toLowerCase(),
+            order: s.id || '',
+            status: 'processing',          /* processing -> shipped (set by owner via admin endpoint) */
+            tracking: '' });
           fsio.writeFileSync(file, JSON.stringify(arr.slice(0, 20), null, 1));
         } catch (e) { console.error('recent-orders save failed:', e.message); }
         try {
@@ -196,6 +200,54 @@ app.get('/', (req, res, next) => {
 app.use(express.json());
 require('./seo')(app, productsData.products, path.join(__dirname, 'public'));
 app.use(express.static(path.join(__dirname, 'public')));
+
+/* ---- Order status lookup (privacy-safe) ----
+ * Requires BOTH the customer email AND the order reference from their receipt/email.
+ * Email alone returns nothing (an unknown email and a known one look identical).
+ * Rate-limited per IP: 10 lookups / 10 minutes. Stripe secret key stays server-side. */
+const STATUS_ATTEMPTS = new Map();   /* ip -> { count, reset } */
+function statusRateLimited(ip) {
+  const now = Date.now();
+  let a = STATUS_ATTEMPTS.get(ip);
+  if (!a || now > a.reset) { a = { count: 0, reset: now + 10 * 60 * 1000 }; STATUS_ATTEMPTS.set(ip, a); }
+  a.count++;
+  return a.count > 10;
+}
+function loadOrders() {
+  try { return JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'recent-orders.json'), 'utf8')); } catch (_) { return []; }
+}
+/* Owner: mark an order shipped — /admin/set-shipped?secret=ADMIN_SECRET&order=cs_live_...&tracking=RM123 */
+app.get('/admin/set-shipped', (req, res) => {
+  if (!process.env.ADMIN_SECRET || req.query.secret !== process.env.ADMIN_SECRET) return res.status(403).json({ error: 'Forbidden' });
+  const order = String(req.query.order || '');
+  const tracking = String(req.query.tracking || '').slice(0, 40);
+  const arr = loadOrders();
+  const rec = arr.find(o => o.order === order);
+  if (!rec) return res.status(404).json({ error: 'Order not found' });
+  rec.status = 'shipped';
+  rec.tracking = tracking;
+  rec.shippedTs = Date.now();
+  require('fs').writeFileSync(path.join(__dirname, 'data', 'recent-orders.json'), JSON.stringify(arr, null, 1));
+  res.json({ ok: true, order: order, status: 'shipped', tracking: tracking });
+});
+app.get('/api/order-status', (req, res) => {
+  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  if (statusRateLimited(ip)) return res.status(429).json({ error: 'Too many requests. Please try again in a few minutes.' });
+  const email = String(req.query.email || '').trim().toLowerCase();
+  const order = String(req.query.order || '').trim();
+  if (!email || !order || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Please enter your email and order reference.' });
+  const rec = loadOrders().find(o => o.email === email && (o.order === order || (o.order || '').includes(order)));
+  /* Identical response for "not found" regardless of which field was wrong */
+  if (!rec) return res.json({ found: false });
+  res.json({
+    found: true,
+    status: rec.status || 'processing',
+    order: rec.order,
+    tracking: rec.tracking || '',
+    date: new Date(rec.ts).toISOString().slice(0, 10),
+    item: rec.product || 'Deliplus products'
+  });
+});
 
 /* Social-proof popup: recent REAL orders (anonymised: first name + city), last 48h */
 app.get('/api/recent-orders', (req, res) => {

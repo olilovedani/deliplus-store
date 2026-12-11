@@ -46,6 +46,7 @@
                 <div class="relative w-full max-w-xl">
                     <svg class="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#94A3B8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
                     <input type="search" id="product-search" placeholder="Search products, categories..." class="w-full bg-white border border-[#E2E8F0] rounded-full pl-10 pr-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#006838]/30 focus:border-[#006838]">
+                    <button onclick="document.getElementById('order-lookup-modal').classList.remove('hidden')" class="hidden md:flex items-center gap-1.5 text-xs font-semibold text-[#006838] bg-[#D8F3E5] hover:bg-[#bfe9d5] rounded-full px-3.5 py-2 transition whitespace-nowrap" title="Track your order">&#128230; Track order</button>
                 </div>
             </div>
 
@@ -70,6 +71,7 @@
             <div class="relative">
                 <svg class="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#94A3B8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
                 <input type="search" id="product-search-mobile" placeholder="Search products, categories..." class="w-full bg-white border border-[#E2E8F0] rounded-full pl-10 pr-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#006838]/30">
+                    <button onclick="document.getElementById('order-lookup-modal').classList.remove('hidden')" class="md:hidden flex items-center gap-1.5 text-xs font-semibold text-[#006838] bg-[#D8F3E5] hover:bg-[#bfe9d5] rounded-full px-3.5 py-2.5 transition whitespace-nowrap">&#128230; Track</button>
             </div>
         </div>
     </header>
@@ -488,6 +490,51 @@
             function closeSocialProof() {
                 document.getElementById('social-proof').style.display = 'none';
                 sessionStorage.setItem('sp-dismissed', '1');
+            }
+        </script>
+
+        <!-- Order status lookup modal: email + order reference (privacy-safe) -->
+        <div id="order-lookup-modal" class="hidden fixed inset-0 bg-black/40 z-[80] flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
+            <div class="bg-white rounded-3xl shadow-xl max-w-sm w-full p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-black text-[#006838]">&#128230; Track your order</h3>
+                    <button onclick="document.getElementById('order-lookup-modal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 font-bold text-xl leading-none" aria-label="Close">&times;</button>
+                </div>
+                <p class="text-xs text-gray-500 mb-4">Enter the email you ordered with and your order reference (starts with <code>cs_live_</code> — it is shown on your receipt email and on the payment confirmation page).</p>
+                <div class="space-y-3">
+                    <input type="email" id="lookup-email" placeholder="your@email.com" autocomplete="email" class="w-full border border-[#E2E8F0] rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#006838]/30">
+                    <input type="text" id="lookup-order" placeholder="Order reference cs_live_…" class="w-full border border-[#E2E8F0] rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#006838]/30">
+                    <button onclick="lookupOrder()" id="lookup-btn" class="w-full bg-[#007A48] hover:bg-[#006838] text-white font-bold py-3 rounded-xl transition">Check my order</button>
+                </div>
+                <div id="lookup-result" class="mt-4 text-sm" style="display:none"></div>
+            </div>
+        </div>
+        <script>
+            async function lookupOrder() {
+                const email = document.getElementById('lookup-email').value.trim();
+                const order = document.getElementById('lookup-order').value.trim();
+                const box = document.getElementById('lookup-result');
+                const btn = document.getElementById('lookup-btn');
+                if (!email || !order) { alert('Please enter both your email and your order reference.'); return; }
+                btn.disabled = true; btn.textContent = 'Checking…';
+                try {
+                    const r = await fetch('/api/order-status?email=' + encodeURIComponent(email) + '&order=' + encodeURIComponent(order));
+                    const d = await r.json();
+                    box.style.display = 'block';
+                    if (r.status === 429) { box.className = 'mt-4 text-sm text-orange-600 bg-orange-50 rounded-xl p-3'; box.textContent = d.error; }
+                    else if (d.found) {
+                        const st = d.status === 'shipped'
+                            ? '<span class="inline-block bg-green-100 text-green-800 font-bold px-2.5 py-0.5 rounded-full text-xs">Shipped &#128666;</span>' + (d.tracking ? ' <span class="text-xs text-gray-600">Tracking: <b>' + d.tracking + '</b></span>' : '')
+                            : '<span class="inline-block bg-amber-100 text-amber-800 font-bold px-2.5 py-0.5 rounded-full text-xs">In processing &#127968;</span>';
+                        box.className = 'mt-4 text-sm text-gray-700 bg-[#F0FDF4] border border-green-100 rounded-xl p-3';
+                        box.innerHTML = '<p class="font-bold text-[#006838] mb-1">Order found &#9989;</p><p class="mb-1">Status: ' + st + '</p><p class="text-xs text-gray-500">Order: ' + d.order + '</p><p class="text-xs text-gray-500">Placed: ' + d.date + '</p><p class="text-xs text-gray-500">Item: ' + d.item + '</p>';
+                    } else {
+                        /* Same message whether the email or the reference was wrong */
+                        box.className = 'mt-4 text-sm text-gray-600 bg-gray-50 rounded-xl p-3';
+                        box.textContent = 'No order found for this combination of email and order reference. Please check your receipt email — the reference starts with cs_live_';
+                    }
+                } catch (e) { box.style.display = 'block'; box.className = 'mt-4 text-sm text-red-600'; box.textContent = 'Network error. Please try again later.'; }
+                btn.disabled = false; btn.textContent = 'Check my order';
             }
         </script>
 </body>
