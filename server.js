@@ -622,48 +622,7 @@ th,td{text-align:left;padding:.5rem;border-bottom:1px solid #eef2f7;vertical-ali
 <div id="orders"></div>
 <p class="muted">Статусы: «Подтверждён — готовится к отправке» клиент видит как <em>Order confirmed — preparing for dispatch</em>; «Отправлен» — как <em>Shipped — on its way to you</em>.</p>
 </div></div>
-<script>
-let ORDERS = [];
-async function login(){
-  const r = await fetch('/admin/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({user: document.getElementById('u').value, pass: document.getElementById('p').value})});
-  const d = await r.json().catch(()=>({}));
-  if (r.ok && d.ok) { document.getElementById('login-view').style.display='none'; document.getElementById('panel-view').style.display='block'; load(); }
-  else document.getElementById('login-msg').innerHTML = '<p class="err">' + (d.error || 'Ошибка входа') + '</p>';
-}
-async function load(){
-  const r = await fetch('/admin/api/orders');
-  if (r.status === 401) { document.getElementById('panel-view').style.display='none'; document.getElementById('login-view').style.display='block'; return; }
-  ORDERS = await r.json(); render();
-}
-function render(){
-  const q = document.getElementById('q').value.trim().toLowerCase();
-  const rows = ORDERS.filter(o => !q || (o.id+' '+o.email+' '+o.name+' '+o.city).toLowerCase().includes(q));
-  document.getElementById('orders').innerHTML = rows.map(o => '<div class="card"><div class="row" style="justify-content:space-between">'
-    + '<div><strong>' + o.id.slice(0,24) + '…</strong><br><span class="muted">' + new Date(o.ts).toLocaleDateString('ru-RU') + ' · ' + (o.name||'') + (o.city ? ' · ' + o.city : '') + ' · ' + o.email + '</span></div>'
-    + '<div style="text-align:right"><strong>' + (o.amount ? (o.amount/100).toFixed(2) + ' ' + String(o.currency||'gbp').toUpperCase() : '') + '</strong><br>'
-    + (o.shipped ? '<span class="pill s">Отправлен</span>' : '<span class="pill">Подтверждён</span>') + '</div></div>'
-    + (o.items ? '<p class="muted" style="margin:.4rem 0">' + o.items.replace(/\\n/g, ' · ') + '</p>' : '')
-    + '<div class="row"><select id="st-' + o.id + '" onchange="stChange(\'' + o.id + '\')">'
-    + '<option value="preparing"' + (!o.shipped ? ' selected' : '') + '>Подтверждён — готовится к отправке</option>'
-    + '<option value="shipped"' + (o.shipped ? ' selected' : '') + '>Отправлен</option>'
-    + '</select><input id="tr-' + o.id + '" placeholder="Трек-номер (Royal Mail, Evri…)" value="' + (o.tracking || '').replace(/"/g, '&quot;') + '" style="margin-bottom:0;max-width:12rem;' + (o.shipped ? '' : 'display:none') + '">'
-    + '</select><button onclick="save(\\'' + o.id + '\\')">Сохранить</button> <span id="msg-' + o.id + '"></span></div></div>').join('')
-    || '<p class="muted">Заказов пока нет.</p>';
-}
-function stChange(id){
-  const shipped = document.getElementById('st-'+id).value === 'shipped';
-  document.getElementById('tr-'+id).style.display = shipped ? '' : 'none';
-}
-async function save(id){
-  const shipped = document.getElementById('st-'+id).value === 'shipped';
-  const tracking = document.getElementById('tr-'+id) ? document.getElementById('tr-'+id).value.trim() : '';
-  const r = await fetch('/admin/api/set-status', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({orderId:id, shipped, tracking})});
-  const d = await r.json().catch(()=>({}));
-  document.getElementById('msg-'+id).innerHTML = r.ok && d.ok ? '<span class="ok">Сохранено</span>' : '<span class="err">Ошибка</span>';
-  if (r.ok && d.ok) load();
-}
-async function logout(){ await fetch('/admin/api/logout', {method:'POST'}); location.reload(); }
-</script></body></html>`);
+<script src="/admin.js" defer></script></body></html>`);
 });
 
 app.post('/admin/api/login', express.json(), (req, res) => {
