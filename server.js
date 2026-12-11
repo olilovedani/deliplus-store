@@ -159,6 +159,18 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
           fsio.writeFileSync(file, JSON.stringify(arr.slice(0, 20), null, 1));
         } catch (e) { console.error('recent-orders save failed:', e.message); }
         try {
+          const fsio2 = require('fs');
+          const ofile = path.join(__dirname, 'data', 'orders.json');
+          let oarr = [];
+          try { oarr = JSON.parse(fsio2.readFileSync(ofile, 'utf8')); } catch (_) {}
+          const oEmail = String(m.client_email || (s.customer_details && s.customer_details.email) || '').toLowerCase();
+          const oParts = String(m.client_address || '').split(',').map(x => x.trim()).filter(Boolean);
+          const oCity = (oParts.length > 1 ? oParts[oParts.length - 2] : (oParts[0] || '')).toUpperCase().slice(0, 20);
+          oarr.unshift({ id: s.id, email: oEmail, name: String(m.client_name || '').trim().split(/\s+/)[0] || '', city: oCity,
+            amount: s.amount_total, currency: s.currency, paymentStatus: s.payment_status, shipped: false, ts: Date.now(), items: itemsText });
+          fsio2.writeFileSync(ofile, JSON.stringify(oarr.slice(0, 500), null, 1));
+        } catch (e) { console.error('orders save failed:', e.message); }
+        try {
           const r = await fetch('https://formsubmit.co/ajax/deliplus.uk@gmail.com', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Origin': 'https://deliplus.uk' },
@@ -257,6 +269,76 @@ app.get('/api/recent-orders', (req, res) => {
     const cutoff = Date.now() - 48 * 3600 * 1000;
     res.json(arr.filter(o => o && o.ts >= cutoff).slice(0, 20));
   } catch (_) { res.json([]); }
+});
+
+/* ---- Order status lookup: email + order reference required together (no email-only enumeration).
+ * Rate-limited per IP; Stripe is queried ONLY here, server-side; secret key never leaves the server. ---- */
+const LOOKUP_HITS = new Map();
+function lookupAllowed(ip) {
+  const now = Date.now(), win = 3600 * 1000, max = 20;
+  const arr = (LOOKUP_HITS.get(ip) || []).filter(t => now - t < win);
+  if (arr.length >= max) return false;
+  arr.push(now); LOOKUP_HITS.set(ip, arr);
+  return true;
+}
+const GENERIC_NOT_FOUND = 'No order found for these details. Check the order reference (it starts with cs_) and the email you used at checkout.';
+app.post('/api/order-status', express.json(), async (req, res) => {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'ip');
+  if (!lookupAllowed(ip)) return res.status(429).json({ error: 'Too many attempts. Please try again in an hour.' });
+  const orderId = String((req.body || {}).orderId || '').trim();
+  const email = String((req.body || {}).email || '').trim().toLowerCase();
+  if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(orderId) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+    return res.status(400).json({ error: 'Enter your order reference (starts with cs_) and the email used at checkout.' });
+  const matchEmail = e => e && String(e).toLowerCase() === email;
+  try {
+    const oarr = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'orders.json'), 'utf8'));
+    const o = oarr.find(x => x.id === orderId);
+    if (o) {
+      if (!matchEmail(o.email)) return res.status(404).json({ error: GENERIC_NOT_FOUND });
+      return res.json({ found: true, order: {
+        reference: o.id,
+        status: o.shipped ? 'Shipped — on its way to you' : 'Order confirmed — preparing for dispatch',
+        placedAt: new Date(o.ts).toISOString().slice(0, 10),
+        items: o.items || '',
+        total: o.amount ? (o.amount / 100).toFixed(2) + ' ' + String(o.currency || 'gbp').toUpperCase() : '',
+        city: o.city || ''
+      } });
+    }
+  } catch (_) {}
+  if (MOCK_STRIPE) return res.status(404).json({ error: GENERIC_NOT_FOUND });
+  try {
+    const s = await stripe.checkout.sessions.retrieve(orderId);
+    const sessEmail = (s.metadata && s.metadata.client_email) || (s.customer_details && s.customer_details.email) || '';
+    if (s.payment_status !== 'paid' || !matchEmail(sessEmail)) return res.status(404).json({ error: GENERIC_NOT_FOUND });
+    let itemsText2 = '';
+    try {
+      const li = await stripe.checkout.sessions.listLineItems(orderId, { limit: 10 });
+      itemsText2 = li.data.map(l => (l.description || 'Item') + ' \u00d7 ' + l.quantity).join('; ');
+    } catch (_) {}
+    return res.json({ found: true, order: {
+      reference: s.id,
+      status: 'Order confirmed — preparing for dispatch',
+      placedAt: new Date(s.created * 1000).toISOString().slice(0, 10),
+      items: itemsText2,
+      total: (s.amount_total / 100).toFixed(2) + ' ' + String(s.currency || 'gbp').toUpperCase(),
+      city: ''
+    } });
+  } catch (_) { return res.status(404).json({ error: GENERIC_NOT_FOUND }); }
+});
+
+/* Owner: mark an order shipped (X-Admin-Token header must equal ADMIN_TOKEN in .env) */
+app.post('/api/admin/mark-shipped', express.json(), (req, res) => {
+  if (!process.env.ADMIN_TOKEN || req.get('x-admin-token') !== process.env.ADMIN_TOKEN) return res.status(403).json({ error: 'Forbidden' });
+  const orderId = String((req.body || {}).orderId || '');
+  try {
+    const file = path.join(__dirname, 'data', 'orders.json');
+    const oarr = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+    const o = oarr.find(x => x.id === orderId);
+    if (!o) return res.status(404).json({ error: 'Order not found' });
+    o.shipped = true;
+    require('fs').writeFileSync(file, JSON.stringify(oarr, null, 1));
+    res.json({ ok: true, order: orderId, status: 'shipped' });
+  } catch (e) { res.status(500).json({ error: 'Failed to update' }); }
 });
 
 /* Public catalog — the browser never sends prices, only ids + quantities */
