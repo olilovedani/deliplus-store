@@ -228,7 +228,7 @@ app.get('/', (req, res, next) => {
 
 app.use(express.json());
 require('./seo')(app, productsData.products, path.join(__dirname, 'public'));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), { setHeaders: (res, filePath) => { if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache'); } }));
 
 /* ---- Order status lookup (privacy-safe) ----
  * Requires BOTH the customer email AND the order reference from their receipt/email.
@@ -586,7 +586,7 @@ th,td{text-align:left;padding:.5rem;border-bottom:1px solid #eef2f7;vertical-ali
 <div id="orders"></div>
 <p class="muted">Статусы: «Подтверждён — готовится к отправке» клиент видит как <em>Order confirmed — preparing for dispatch</em>; «Отправлен» — как <em>Shipped — on its way to you</em>.</p>
 </div></div>
-<script src="/admin.js" defer></script></body></html>`);
+<script src="/admin.js?v=2" defer></script></body></html>`);
 });
 
 app.post('/admin/api/login', express.json(), (req, res) => {
