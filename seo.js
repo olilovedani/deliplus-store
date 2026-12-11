@@ -457,13 +457,13 @@ ${items}
       body: `<h1>Returns &amp; Refunds Policy</h1>
 <h2>Your right to cancel (UK distance-selling rules)</h2><p>Under the Consumer Contracts Regulations, you may cancel most online orders within <strong>14 days</strong> of receiving your goods and return them for a refund. The conditions below apply to all returns.</p>
 <h2>Damaged or incorrect items</h2><p>If an item arrives damaged or is not what you ordered, contact us with your order reference and a photo if possible — we will offer a replacement or a full refund, and cover the return postage.</p>
-<h2>How to request a return</h2><p>Email <a href="mailto:client@deliplus.uk">client@deliplus.uk</a> or use the <a href="/contact/">contact form</a> with your order reference (shown on your success page and in your payment confirmation email). We will confirm the return address and next steps.</p>
+<h2>How to request a return</h2><p>Email <a href="mailto:client@deliplus.uk">client@deliplus.uk</a> or use the <a href="/contact/">contact form</a> with the receipt number from your receipt email (a number like 1223-8742). We will confirm the return address and next steps.</p>
 <h2>Return conditions</h2>
 <ul><li>Items must be <strong>unopened and unused</strong>, in their original packaging, to be accepted for a change-of-mind return.</li>
 <li>For change-of-mind returns, <strong>return postage is paid by the customer</strong>.</li>
 <li><strong>Faulty or damaged goods:</strong> your statutory rights under the Consumer Rights Act 2015 always apply — we accept the return and pay the return postage; you may choose a refund or replacement.</li></ul>` },
     'contact': { title: 'Contact Deliplus UK | Customer Service',
-      body: `<h1>Contact us</h1><p>Questions about an order, a product or delivery? Send us a message using the form below — include your order reference if you have one (it is shown on your payment confirmation page and email).</p>
+      body: `<h1>Contact us</h1><p>Questions about an order, a product or delivery? Send us a message using the form below — include the receipt number from your Stripe receipt email if you have one (a number like 1223-8742).</p>
 <h2>Our details</h2><p><strong>SLU Deliplus UK</strong><br>85 Great Portland St, Harley St, London W1W 7LT, United Kingdom<br>Email: <a href="mailto:client@deliplus.uk">client@deliplus.uk</a></p>
 <p>We aim to reply within 2 business days. Orders are paid through Stripe.</p>
 <h2>Message form</h2>

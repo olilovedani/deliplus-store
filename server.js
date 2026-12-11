@@ -167,7 +167,7 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
           const oEmail = String(m.client_email || (s.customer_details && s.customer_details.email) || '').toLowerCase();
           const oParts = String(m.client_address || '').split(',').map(x => x.trim()).filter(Boolean);
           const oCity = (oParts.length > 1 ? oParts[oParts.length - 2] : (oParts[0] || '')).toUpperCase().slice(0, 20);
-          oarr.unshift({ id: s.id, email: oEmail, name: String(m.client_name || '').trim().split(/\s+/)[0] || '', city: oCity,
+          oarr.unshift({ id: s.id, paymentIntent: s.payment_intent || '', receiptNumber: '', email: oEmail, name: String(m.client_name || '').trim().split(/\s+/)[0] || '', city: oCity,
             amount: s.amount_total, currency: s.currency, paymentStatus: s.payment_status, shipped: false, ts: Date.now(), items: itemsText });
           fsio2.writeFileSync(ofile, JSON.stringify(oarr.slice(0, 500), null, 1));
         } catch (e) { console.error('orders save failed:', e.message); }
@@ -194,6 +194,22 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
           console.log('SAVED-FOR-MANUAL-PROCESSING:', orderText);
         }
       })();
+      break;
+    }
+    case 'charge.succeeded': {
+      const c = event.data.object;
+      if (c.receipt_number && c.payment_intent) {
+        try {
+          const file = path.join(__dirname, 'data', 'orders.json');
+          const arr = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+          const o = arr.find(x => x.id === c.payment_intent || x.paymentIntent === c.payment_intent);
+          if (o && !o.receiptNumber) {
+            o.receiptNumber = c.receipt_number;
+            require('fs').writeFileSync(file, JSON.stringify(arr, null, 1));
+            console.log('🧾 Receipt number stored:', c.receipt_number, '->', o.id);
+          }
+        } catch (_) {}
+      }
       break;
     }
     default:
@@ -229,6 +245,49 @@ function statusRateLimited(ip) {
 function loadOrders() {
   try { return JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'recent-orders.json'), 'utf8')); } catch (_) { return []; }
 }
+/* Owner: mark an order shipped — /admin/set-shipped?secret=ADMIN_SECRET&order=cs_live_...&tracking=RM123 */
+app.get('/admin/set-shipped', (req, res) => {
+  if (!process.env.ADMIN_SECRET || req.query.secret !== process.env.ADMIN_SECRET) return res.status(403).json({ error: 'Forbidden' });
+  const order = String(req.query.order || '');
+  const tracking = String(req.query.tracking || '').slice(0, 40);
+  const arr = loadOrders();
+  const rec = arr.find(o => o.order === order);
+  if (!rec) return res.status(404).json({ error: 'Order not found' });
+  rec.status = 'shipped';
+  rec.tracking = tracking;
+  rec.shippedTs = Date.now();
+  require('fs').writeFileSync(path.join(__dirname, 'data', 'recent-orders.json'), JSON.stringify(arr, null, 1));
+  res.json({ ok: true, order: order, status: 'shipped', tracking: tracking });
+});
+app.get('/api/order-status', (req, res) => {
+  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  if (statusRateLimited(ip)) return res.status(429).json({ error: 'Too many requests. Please try again in a few minutes.' });
+  const email = String(req.query.email || '').trim().toLowerCase();
+  const order = String(req.query.order || '').trim();
+  if (!email || !order || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Please enter your email and order reference.' });
+  const rec = loadOrders().find(o => o.email === email && (o.order === order || (o.order || '').includes(order)));
+  /* Identical response for "not found" regardless of which field was wrong */
+  if (!rec) return res.json({ found: false });
+  res.json({
+    found: true,
+    status: rec.status || 'processing',
+    order: rec.order,
+    tracking: rec.tracking || '',
+    date: new Date(rec.ts).toISOString().slice(0, 10),
+    item: rec.product || 'Deliplus products'
+  });
+});
+
+/* Social-proof popup: recent REAL orders (anonymised: first name + city), last 48h */
+app.get('/api/recent-orders', (req, res) => {
+  try {
+    let arr = [];
+    try { arr = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'recent-orders.json'), 'utf8')); } catch (_) {}
+    const cutoff = Date.now() - 48 * 3600 * 1000;
+    res.json(arr.filter(o => o && o.ts >= cutoff).slice(0, 20));
+  } catch (_) { res.json([]); }
+});
+
 /* Owner: mark an order shipped — /admin/set-shipped?secret=ADMIN_SECRET&order=cs_live_...&tracking=RM123 */
 app.get('/admin/set-shipped', (req, res) => {
   if (!process.env.ADMIN_SECRET || req.query.secret !== process.env.ADMIN_SECRET) return res.status(403).json({ error: 'Forbidden' });

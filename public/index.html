@@ -506,10 +506,10 @@
                     <h3 class="text-lg font-black text-[#006838]">&#128230; Track your order</h3>
                     <button onclick="document.getElementById('order-lookup-modal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 font-bold text-xl leading-none" aria-label="Close">&times;</button>
                 </div>
-                <p class="text-xs text-gray-500 mb-4">Enter the email you ordered with and your order reference (starts with <code>cs_live_</code> — it is shown on your receipt email and on the payment confirmation page).</p>
+                <p class="text-xs text-gray-500 mb-4">Enter the email you ordered with and the receipt number from your Stripe receipt email (a number like <strong>1223-8742</strong>). The order reference from the confirmation page (starts with <code>cs_live_</code>) also works.</p>
                 <div class="space-y-3">
                     <input type="email" id="lookup-email" placeholder="your@email.com" autocomplete="email" class="w-full border border-[#E2E8F0] rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#006838]/30">
-                    <input type="text" id="lookup-order" placeholder="Order reference cs_live_…" class="w-full border border-[#E2E8F0] rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#006838]/30">
+                    <input type="text" id="lookup-order" placeholder="Receipt #1223-8742" class="w-full border border-[#E2E8F0] rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#006838]/30">
                     <button onclick="lookupOrder()" id="lookup-btn" class="w-full bg-[#007A48] hover:bg-[#006838] text-white font-bold py-3 rounded-xl transition">Check my order</button>
                 </div>
                 <div id="lookup-result" class="mt-4 text-sm" style="display:none"></div>
@@ -521,7 +521,7 @@
                 const order = document.getElementById('lookup-order').value.trim();
                 const box = document.getElementById('lookup-result');
                 const btn = document.getElementById('lookup-btn');
-                if (!email || !order) { alert('Please enter both your email and your order reference.'); return; }
+                if (!email || !order) { alert('Please enter both your email and the receipt number from your receipt email.'); return; }
                 btn.disabled = true; btn.textContent = 'Checking…';
                 try {
                     const r = await fetch('/api/order-status?email=' + encodeURIComponent(email) + '&order=' + encodeURIComponent(order));
@@ -537,7 +537,7 @@
                     } else {
                         /* Same message whether the email or the reference was wrong */
                         box.className = 'mt-4 text-sm text-gray-600 bg-gray-50 rounded-xl p-3';
-                        box.textContent = 'No order found for this combination of email and order reference. Please check your receipt email — the reference starts with cs_live_';
+                        box.textContent = 'No order found for these details. Check the receipt number on your receipt email (e.g. 1223-8742) and the email you used at checkout.';
                     }
                 } catch (e) { box.style.display = 'block'; box.className = 'mt-4 text-sm text-red-600'; box.textContent = 'Network error. Please try again later.'; }
                 btn.disabled = false; btn.textContent = 'Check my order';
