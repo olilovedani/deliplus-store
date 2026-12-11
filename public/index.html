@@ -547,7 +547,6 @@
                         box.innerHTML = '<p class="font-bold text-[#006838] mb-1">Order found &#9989; ' + escHtml(o.reference) + '</p>'
                             + '<p class="mb-1">Status: ' + st + '</p>'
                             + linesHtml
-                            + (o.address ? '<p class="text-xs text-gray-500">Deliver to: ' + escHtml(o.address) + '</p>' : '')
                             + (o.total ? '<p class="text-xs text-gray-500">Total: ' + escHtml(o.total) + '</p>' : '')
                             + (o.placedAt ? '<p class="text-xs text-gray-500">Placed: ' + escHtml(o.placedAt) + '</p>' : '');
                     } else {
