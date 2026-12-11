@@ -359,7 +359,7 @@ app.post('/api/order-status', express.json(), async (req, res) => {
   const saveFile = arr => { try { require('fs').writeFileSync(path.join(__dirname, 'data', 'orders.json'), JSON.stringify(arr, null, 1)); } catch (_) {} };
   const publicView = o => ({ found: true, order: {
     reference: o.receiptNumber ? '#' + o.receiptNumber : o.id,
-    status: o.shipped ? 'Shipped — on its way to you' : 'Order confirmed — preparing for dispatch',
+    status: o.shipped ? ('Shipped — on its way to you' + (o.tracking ? ' · Tracking: ' + o.tracking : '')) : 'Order confirmed — preparing for dispatch',
     placedAt: new Date(o.ts).toISOString().slice(0, 10),
     items: o.items || '',
     total: o.amount ? (o.amount / 100).toFixed(2) + ' ' + String(o.currency || 'gbp').toUpperCase() : '',
@@ -643,15 +643,21 @@ function render(){
     + '<div style="text-align:right"><strong>' + (o.amount ? (o.amount/100).toFixed(2) + ' ' + String(o.currency||'gbp').toUpperCase() : '') + '</strong><br>'
     + (o.shipped ? '<span class="pill s">Отправлен</span>' : '<span class="pill">Подтверждён</span>') + '</div></div>'
     + (o.items ? '<p class="muted" style="margin:.4rem 0">' + o.items.replace(/\\n/g, ' · ') + '</p>' : '')
-    + '<div class="row"><select id="st-' + o.id + '">'
+    + '<div class="row"><select id="st-' + o.id + '" onchange="stChange(\'' + o.id + '\')">'
     + '<option value="preparing"' + (!o.shipped ? ' selected' : '') + '>Подтверждён — готовится к отправке</option>'
     + '<option value="shipped"' + (o.shipped ? ' selected' : '') + '>Отправлен</option>'
+    + '</select><input id="tr-' + o.id + '" placeholder="Трек-номер (Royal Mail, Evri…)" value="' + (o.tracking || '').replace(/"/g, '&quot;') + '" style="margin-bottom:0;max-width:12rem;' + (o.shipped ? '' : 'display:none') + '">'
     + '</select><button onclick="save(\\'' + o.id + '\\')">Сохранить</button> <span id="msg-' + o.id + '"></span></div></div>').join('')
     || '<p class="muted">Заказов пока нет.</p>';
 }
+function stChange(id){
+  const shipped = document.getElementById('st-'+id).value === 'shipped';
+  document.getElementById('tr-'+id).style.display = shipped ? '' : 'none';
+}
 async function save(id){
   const shipped = document.getElementById('st-'+id).value === 'shipped';
-  const r = await fetch('/admin/api/set-status', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({orderId:id, shipped})});
+  const tracking = document.getElementById('tr-'+id) ? document.getElementById('tr-'+id).value.trim() : '';
+  const r = await fetch('/admin/api/set-status', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({orderId:id, shipped, tracking})});
   const d = await r.json().catch(()=>({}));
   document.getElementById('msg-'+id).innerHTML = r.ok && d.ok ? '<span class="ok">Сохранено</span>' : '<span class="err">Ошибка</span>';
   if (r.ok && d.ok) load();
@@ -681,12 +687,13 @@ app.get('/admin/api/orders', (req, res) => {
   if (!adminAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
   try {
     const arr = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'orders.json'), 'utf8'));
-    res.json(arr.map(o => ({ id: o.id, email: o.email, name: o.name, city: o.city, amount: o.amount, currency: o.currency, items: o.items, shipped: !!o.shipped, ts: o.ts })));
+    res.json(arr.map(o => ({ id: o.id, email: o.email, name: o.name, city: o.city, amount: o.amount, currency: o.currency, items: o.items, tracking: o.tracking || '', shipped: !!o.shipped, ts: o.ts })));
   } catch (_) { res.json([]); }
 });
 app.post('/admin/api/set-status', express.json(), (req, res) => {
   if (!adminAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
-  const { orderId, shipped } = req.body || {};
+  const { orderId, shipped, tracking } = req.body || {};
+  const track = String(tracking || '').trim().slice(0, 40).replace(/[<>]/g, '');
   if (typeof shipped !== 'boolean' || !/^cs_(test|live)_[A-Za-z0-9]+$/.test(String(orderId))) return res.status(400).json({ error: 'Bad request' });
   try {
     const file = path.join(__dirname, 'data', 'orders.json');
@@ -694,6 +701,7 @@ app.post('/admin/api/set-status', express.json(), (req, res) => {
     const o = arr.find(x => x.id === orderId);
     if (!o) return res.status(404).json({ error: 'Заказ не найден' });
     o.shipped = shipped;
+    o.tracking = track;
     require('fs').writeFileSync(file, JSON.stringify(arr, null, 1));
     res.json({ ok: true, orderId, shipped });
   } catch (e) { res.status(500).json({ error: 'Не удалось сохранить' }); }
