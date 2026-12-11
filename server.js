@@ -112,13 +112,16 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
         let firstImg = '';
         let firstPid = null;
         let firstProd = '';
+        let lines = [];
         if (!MOCK_STRIPE) {
           try {
             const li = await stripe.checkout.sessions.listLineItems(s.id, { limit: 50 });
             itemsText = li.data.map(l => '  • ' + (l.description || 'Item') + ' × ' + l.quantity + ' — ' + ((l.amount_total || 0) / 100).toFixed(2) + ' ' + (s.currency || 'gbp').toUpperCase()).join('\n');
-            const firstLi = li.data && li.data[0];
-            const catMatch = firstLi && Object.values(CATALOG).find(c => c.name === firstLi.description);
-            if (catMatch) { firstImg = catMatch.image; firstPid = catMatch.id; firstProd = catMatch.name; }
+            lines = li.data.map(l => {
+              const p = Object.values(CATALOG).find(c => c.name === (l.description || ''));
+              return { name: (l.description || 'Item'), qty: l.quantity || 1, price: +((l.amount_total || 0) / 100).toFixed(2), image: p ? p.image : '', pid: p ? p.id : null };
+            });
+            if (lines[0]) { firstImg = lines[0].image; firstPid = lines[0].pid; firstProd = lines[0].name; }
             const ship = (s.collected_information && s.collected_information.shipping_details) || null;
             if (ship && ship.address) {
               shipText = [ship.name, ship.address.line1, ship.address.line2, ship.address.city, ship.address.state, ship.address.postal_code, ship.address.country].filter(Boolean).join(', ');
@@ -167,7 +170,7 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
           const oEmail = String(m.client_email || (s.customer_details && s.customer_details.email) || '').toLowerCase();
           const oParts = String(m.client_address || '').split(',').map(x => x.trim()).filter(Boolean);
           const oCity = (oParts.length > 1 ? oParts[oParts.length - 2] : (oParts[0] || '')).toUpperCase().slice(0, 20);
-          oarr.unshift({ id: s.id, paymentIntent: s.payment_intent || '', receiptNumber: '', email: oEmail, name: String(m.client_name || '').trim().split(/\s+/)[0] || '', city: oCity,
+          oarr.unshift({ id: s.id, paymentIntent: s.payment_intent || '', receiptNumber: '', email: oEmail, name: String(m.client_name || '').trim().split(/\s+/)[0] || '', city: oCity, address: shipText, lines,
             amount: s.amount_total, currency: s.currency, paymentStatus: s.payment_status, shipped: false, ts: Date.now(), items: itemsText });
           fsio2.writeFileSync(ofile, JSON.stringify(oarr.slice(0, 500), null, 1));
         } catch (e) { console.error('orders save failed:', e.message); }
@@ -322,11 +325,13 @@ app.post('/api/order-status', express.json(), async (req, res) => {
   const readFile = () => { try { return JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'orders.json'), 'utf8')); } catch (_) { return []; } };
   const saveFile = arr => { try { require('fs').writeFileSync(path.join(__dirname, 'data', 'orders.json'), JSON.stringify(arr, null, 1)); } catch (_) {} };
   const publicView = o => ({ found: true, order: {
-    reference: o.receiptNumber ? '#' + o.receiptNumber : o.id,
-    status: o.shipped ? ('Shipped — on its way to you' + (o.tracking ? ' · Tracking: ' + o.tracking : '')) : 'Order confirmed — preparing for dispatch',
+    reference: o.receiptNumber ? '#' + o.receiptNumber : ('DP-' + String(o.id).slice(-8).toUpperCase()),
+    status: o.shipped ? 'Shipped — on its way to you' : 'Order confirmed — preparing for dispatch',
+    tracking: o.tracking || '',
     placedAt: new Date(o.ts).toISOString().slice(0, 10),
-    items: o.items || '',
     total: o.amount ? (o.amount / 100).toFixed(2) + ' ' + String(o.currency || 'gbp').toUpperCase() : '',
+    lines: o.lines || [],
+    address: o.address || '',
     city: o.city || ''
   } });
   try {
@@ -343,12 +348,18 @@ app.post('/api/order-status', express.json(), async (req, res) => {
       const s = await stripe.checkout.sessions.retrieve(ref);
       const sessEmail = (s.metadata && s.metadata.client_email) || (s.customer_details && s.customer_details.email) || '';
       if (s.payment_status !== 'paid' || !matchEmail(sessEmail)) return res.status(404).json({ error: GENERIC_NOT_FOUND });
-      let items2 = '';
+      let items2 = ''; let lines2 = [];
       try {
         const li = await stripe.checkout.sessions.listLineItems(ref, { limit: 10 });
         items2 = li.data.map(l => (l.description || 'Item') + ' \u00d7 ' + l.quantity).join('; ');
+        lines2 = li.data.map(l => {
+          const p = Object.values(CATALOG).find(c => c.name === (l.description || ''));
+          return { name: (l.description || 'Item'), qty: l.quantity || 1, price: +((l.amount_total || 0) / 100).toFixed(2), image: p ? p.image : '', pid: p ? p.id : null };
+        });
       } catch (_) {}
-      const rec = { id: s.id, paymentIntent: s.payment_intent || '', receiptNumber: '', email: String(sessEmail).toLowerCase(), name: ((s.metadata && s.metadata.client_name) || '').split(/\s+/)[0] || '', city: '', amount: s.amount_total, currency: s.currency, paymentStatus: s.payment_status, shipped: false, ts: (s.created || Math.floor(Date.now() / 1000)) * 1000, items: items2 };
+      const shipA = (s.collected_information && s.collected_information.shipping_details) || null;
+      const addrA = shipA && shipA.address ? [shipA.name, shipA.address.line1, shipA.address.line2, shipA.address.city, shipA.address.state, shipA.address.postal_code, shipA.address.country].filter(Boolean).join(', ') : ((s.metadata && s.metadata.client_address) || '');
+      const rec = { id: s.id, paymentIntent: s.payment_intent || '', receiptNumber: '', email: String(sessEmail).toLowerCase(), name: ((s.metadata && s.metadata.client_name) || '').split(/\s+/)[0] || '', city: '', address: addrA, lines: lines2, amount: s.amount_total, currency: s.currency, paymentStatus: s.payment_status, shipped: false, ts: (s.created || Math.floor(Date.now() / 1000)) * 1000, items: items2 };
       const arr = readFile();
       if (!arr.some(x => x.id === rec.id)) { arr.unshift(rec); saveFile(arr); }
       return res.json(publicView(rec));
@@ -362,14 +373,20 @@ app.post('/api/order-status', express.json(), async (req, res) => {
     const sess = sl.data && sl.data[0];
     const sessEmail = sess ? ((sess.metadata && sess.metadata.client_email) || (sess.customer_details && sess.customer_details.email) || '') : ((ch.billing_details && ch.billing_details.email) || '');
     if (!matchEmail(sessEmail)) return res.status(404).json({ error: GENERIC_NOT_FOUND });
-    let items2 = '';
+    let items2 = ''; let lines2 = [];
     if (sess) {
       try {
         const li = await stripe.checkout.sessions.listLineItems(sess.id, { limit: 10 });
         items2 = li.data.map(l => (l.description || 'Item') + ' \u00d7 ' + l.quantity).join('; ');
+        lines2 = li.data.map(l => {
+          const p = Object.values(CATALOG).find(c => c.name === (l.description || ''));
+          return { name: (l.description || 'Item'), qty: l.quantity || 1, price: +((l.amount_total || 0) / 100).toFixed(2), image: p ? p.image : '', pid: p ? p.id : null };
+        });
       } catch (_) {}
     }
-    const rec = { id: sess ? sess.id : ch.payment_intent, paymentIntent: ch.payment_intent, receiptNumber: ch.receipt_number, email: String(sessEmail).toLowerCase(), name: sess && sess.metadata ? ((sess.metadata.client_name || '').split(/\s+/)[0] || '') : '', city: '', amount: ch.amount, currency: ch.currency, paymentStatus: 'paid', shipped: false, ts: (sess && sess.created ? sess.created * 1000 : ch.created * 1000), items: items2 };
+    const shipB = sess ? ((sess.collected_information && sess.collected_information.shipping_details) || null) : null;
+    const addrB = shipB && shipB.address ? [shipB.name, shipB.address.line1, shipB.address.line2, shipB.address.city, shipB.address.state, shipB.address.postal_code, shipB.address.country].filter(Boolean).join(', ') : (sess && sess.metadata ? (sess.metadata.client_address || '') : '');
+    const rec = { id: sess ? sess.id : ch.payment_intent, paymentIntent: ch.payment_intent, receiptNumber: ch.receipt_number, email: String(sessEmail).toLowerCase(), name: sess && sess.metadata ? ((sess.metadata.client_name || '').split(/\s+/)[0] || '') : '', city: '', address: addrB, lines: lines2, amount: ch.amount, currency: ch.currency, paymentStatus: 'paid', shipped: false, ts: (sess && sess.created ? sess.created * 1000 : ch.created * 1000), items: items2 };
     if (sess) {
       const arr = readFile();
       const ex = arr.find(x => x.id === rec.id);
@@ -568,7 +585,7 @@ table{width:100%;border-collapse:collapse;font-size:.82rem}
 th,td{text-align:left;padding:.5rem;border-bottom:1px solid #eef2f7;vertical-align:top}
 .row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
 .pill{background:#d1fae5;color:#065f46;border-radius:.5rem;padding:.15rem .5rem;font-size:.72rem;font-weight:700}
-.pill.s{background:#fef3c7;color:#92400e}
+.pill.s{background:#fef3c7;color:#92400e}.lines{margin:.5rem 0}.line{display:flex;align-items:center;gap:.5rem;padding:.25rem 0;font-size:.82rem}.line img{width:2.4rem;height:2.4rem;object-fit:contain;border:1px solid #eef2f7;border-radius:.4rem;background:#fff}.line b{margin-left:auto}
 #logout{background:#e2e8f0;color:#1f2937}
 </style></head><body><div class="wrap">
 <div id="login-view">
@@ -610,7 +627,7 @@ app.get('/admin/api/orders', (req, res) => {
   if (!adminAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
   try {
     const arr = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'orders.json'), 'utf8'));
-    res.json(arr.map(o => ({ id: o.id, email: o.email, name: o.name, city: o.city, amount: o.amount, currency: o.currency, items: o.items, tracking: o.tracking || '', shipped: !!o.shipped, ts: o.ts })));
+    res.json(arr.map(o => ({ id: o.id, orderNo: o.receiptNumber ? '#' + o.receiptNumber : ('DP-' + String(o.id).slice(-8).toUpperCase()), email: o.email, name: o.name, city: o.city, address: o.address || '', amount: o.amount, currency: o.currency, items: o.items, lines: o.lines || [], tracking: o.tracking || '', shipped: !!o.shipped, ts: o.ts })));
   } catch (_) { res.json([]); }
 });
 app.post('/admin/api/set-status', express.json(), (req, res) => {

@@ -530,12 +530,26 @@
                     box.style.display = 'block';
                     if (r.status === 429) { box.className = 'mt-4 text-sm text-orange-600 bg-orange-50 rounded-xl p-3'; box.textContent = d.error || 'Too many attempts. Please try again later.'; }
                     else if (r.ok && d.found) {
+                        const o = d.order;
+                        const escHtml = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+                        const st = String(o.status || '').indexOf('Shipped') === 0
+                            ? '<span class="inline-block bg-green-100 text-green-800 font-bold px-2.5 py-0.5 rounded-full text-xs">Shipped &#128666;</span>' + (o.tracking ? ' <span class="text-xs text-gray-600">Tracking: <b>' + escHtml(o.tracking) + '</b></span>' : '')
+                            : '<span class="inline-block bg-amber-100 text-amber-800 font-bold px-2.5 py-0.5 rounded-full text-xs">In processing &#127968;</span>';
+                        const linesHtml = (o.lines && o.lines.length)
+                            ? '<div style="margin:.5rem 0">' + o.lines.map(function (l) {
+                                return '<div style="display:flex;align-items:center;gap:.55rem;padding:.25rem 0">'
+                                    + '<img src="' + escHtml(l.image || '/img/jalea-real-nad-collagen-set.jpg') + '" onerror="this.onerror=null;this.src=\'/img/jalea-real-nad-collagen-set.jpg\'" style="width:2.6rem;height:2.6rem;object-fit:contain;border:1px solid #e2e8f0;border-radius:.4rem" alt="">'
+                                    + '<span style="flex:1;font-size:.8rem">' + escHtml(l.name) + ' &times; ' + l.qty + '</span>'
+                                    + '<b style="font-size:.8rem">' + (l.price != null ? '&pound;' + l.price.toFixed(2) : '') + '</b></div>';
+                              }).join('') + '</div>'
+                            : '';
                         box.className = 'mt-4 text-sm text-gray-700 bg-[#F0FDF4] border border-green-100 rounded-xl p-3';
-                        box.innerHTML = '<p class="font-bold text-[#006838] mb-1">Order found &#9989;</p>'
-                            + '<p class="mb-1">Status: <b>' + d.order.status + '</b></p>'
-                            + (d.order.items ? '<p class="text-xs text-gray-500 mb-1">' + d.order.items + '</p>' : '')
-                            + (d.order.total ? '<p class="text-xs text-gray-500 mb-1">Total: ' + d.order.total + '</p>' : '')
-                            + (d.order.placedAt ? '<p class="text-xs text-gray-500">Placed: ' + d.order.placedAt + '</p>' : '');
+                        box.innerHTML = '<p class="font-bold text-[#006838] mb-1">Order found &#9989; ' + escHtml(o.reference) + '</p>'
+                            + '<p class="mb-1">Status: ' + st + '</p>'
+                            + linesHtml
+                            + (o.address ? '<p class="text-xs text-gray-500">Deliver to: ' + escHtml(o.address) + '</p>' : '')
+                            + (o.total ? '<p class="text-xs text-gray-500">Total: ' + escHtml(o.total) + '</p>' : '')
+                            + (o.placedAt ? '<p class="text-xs text-gray-500">Placed: ' + escHtml(o.placedAt) + '</p>' : '');
                     } else {
                         /* Same message whether the email or the reference was wrong */
                         box.className = 'mt-4 text-sm text-gray-600 bg-gray-50 rounded-xl p-3';
