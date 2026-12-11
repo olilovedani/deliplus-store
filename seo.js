@@ -368,6 +368,11 @@ ${items}
   ];
   Object.defineProperty(module.exports, 'BLOG_POSTS', { value: BLOG_POSTS });
 
+  /* Old blog slug (removed Mercadona mention) — 301 to the renamed article so
+   * Google Ads "Destination not working" (HTTP 404) clears on re-crawl. */
+  app.get('/blog/where-to-buy-mercadona-cosmetics-in-the-uk/', (req, res) =>
+    res.redirect(301, '/blog/where-to-buy-deliplus-cosmetics-in-the-uk/'));
+
   app.get('/blog/', (req, res) => {
     const list = BLOG_POSTS.map(b => `<li style="margin:.6rem 0"><a href="/blog/${b.slug}/">${esc(b.title)}</a></li>`).join('');
     const { status, html } = layout({
