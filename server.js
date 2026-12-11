@@ -1,5 +1,6 @@
 require('dotenv').config();
 const express = require('express');
+const crypto = require('crypto');
 const path = require('path');
 
 /* ============================================================
@@ -461,6 +462,154 @@ app.post('/create-checkout-session', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
+
+/* ============================ ADMIN PANEL ============================
+ * Login: ADMIN_USER + scrypt hash of ADMIN_PASS in .env (never in git).
+ * Session: random token in httpOnly cookie + in-memory session map.
+ * Writes go to data/orders.json — the same store the public lookup reads. */
+const ADMIN_USER = process.env.ADMIN_USER || '';
+const ADMIN_PASS_HASH = process.env.ADMIN_PASS_HASH || '';   // scrypt: salt:hex
+const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || '';
+const ADMIN_SESSIONS = new Map();   // token -> expiry (ms)
+const LOGIN_HITS = new Map();       // ip -> [timestamps]
+
+function loginAllowed(ip) {
+  const now = Date.now(), win = 15 * 60 * 1000, max = 5;
+  const arr = (LOGIN_HITS.get(ip) || []).filter(t => now - t < win);
+  if (arr.length >= max) return false;
+  arr.push(now); LOGIN_HITS.set(ip, arr);
+  return true;
+}
+function checkPass(pass) {
+  if (!ADMIN_PASS_HASH || !ADMIN_PASS_HASH.includes(':')) return false;
+  const [salt, hash] = ADMIN_PASS_HASH.split(':');
+  const test = crypto.scryptSync(String(pass), salt, 64).toString('hex');
+  return test.length === hash.length && crypto.timingSafeEqual(Buffer.from(test), Buffer.from(hash));
+}
+function adminAuthed(req) {
+  const cookies = String(req.headers.cookie || '');
+  const m = cookies.match(/dp_admin=([A-Za-z0-9_-]+)/);
+  if (!m || !ADMIN_SESSION_SECRET) return false;
+  const exp = ADMIN_SESSIONS.get(m[1]);
+  if (!exp || exp < Date.now()) { ADMIN_SESSIONS.delete(m[1]); return false; }
+  return true;
+}
+
+app.get('/admin', (req, res) => {
+  res.type('html').send(`<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Админ-панель | Deliplus UK</title>
+<style>
+body{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;margin:0;background:#f8fafc;color:#1f2937}
+.wrap{max-width:64rem;margin:2rem auto;padding:0 1rem}
+h1{color:#047857;font-size:1.4rem}
+input,select{width:100%;padding:.7rem;border:1px solid #e2e8f0;border-radius:.7rem;margin-bottom:.7rem;font-size:.9rem;box-sizing:border-box}
+button{background:#047857;color:#fff;border:0;border-radius:.7rem;padding:.7rem 1.2rem;font-weight:700;cursor:pointer}
+button:hover{background:#006838}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:1rem;padding:1.2rem;margin-bottom:1rem}
+.muted{color:#6b7280;font-size:.78rem}
+.err{color:#dc2626;font-size:.85rem;margin:.5rem 0}
+.ok{color:#047857;font-size:.85rem;margin:.5rem 0}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+th,td{text-align:left;padding:.5rem;border-bottom:1px solid #eef2f7;vertical-align:top}
+.row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.pill{background:#d1fae5;color:#065f46;border-radius:.5rem;padding:.15rem .5rem;font-size:.72rem;font-weight:700}
+.pill.s{background:#fef3c7;color:#92400e}
+#logout{background:#e2e8f0;color:#1f2937}
+</style></head><body><div class="wrap">
+<div id="login-view">
+<h1>Панель администратора — Deliplus UK</h1>
+<div class="card" style="max-width:24rem">
+<input id="u" placeholder="Логин" autocomplete="username">
+<input id="p" type="password" placeholder="Пароль" autocomplete="current-password">
+<button onclick="login()">Войти</button>
+<div id="login-msg"></div>
+</div></div>
+<div id="panel-view" style="display:none">
+<div class="row" style="justify-content:space-between"><h1>Заказы</h1>
+<button id="logout" onclick="logout()">Выйти</button></div>
+<input id="q" placeholder="Поиск: номер заказа (cs_…) или e-mail" oninput="render()">
+<div id="orders"></div>
+<p class="muted">Статусы: «Подтверждён — готовится к отправке» клиент видит как <em>Order confirmed — preparing for dispatch</em>; «Отправлен» — как <em>Shipped — on its way to you</em>.</p>
+</div></div>
+<script>
+let ORDERS = [];
+async function login(){
+  const r = await fetch('/admin/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({user: document.getElementById('u').value, pass: document.getElementById('p').value})});
+  const d = await r.json().catch(()=>({}));
+  if (r.ok && d.ok) { document.getElementById('login-view').style.display='none'; document.getElementById('panel-view').style.display='block'; load(); }
+  else document.getElementById('login-msg').innerHTML = '<p class="err">' + (d.error || 'Ошибка входа') + '</p>';
+}
+async function load(){
+  const r = await fetch('/admin/api/orders');
+  if (r.status === 401) { document.getElementById('panel-view').style.display='none'; document.getElementById('login-view').style.display='block'; return; }
+  ORDERS = await r.json(); render();
+}
+function render(){
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const rows = ORDERS.filter(o => !q || (o.id+' '+o.email+' '+o.name+' '+o.city).toLowerCase().includes(q));
+  document.getElementById('orders').innerHTML = rows.map(o => '<div class="card"><div class="row" style="justify-content:space-between">'
+    + '<div><strong>' + o.id.slice(0,24) + '…</strong><br><span class="muted">' + new Date(o.ts).toLocaleDateString('ru-RU') + ' · ' + (o.name||'') + (o.city ? ' · ' + o.city : '') + ' · ' + o.email + '</span></div>'
+    + '<div style="text-align:right"><strong>' + (o.amount ? (o.amount/100).toFixed(2) + ' ' + String(o.currency||'gbp').toUpperCase() : '') + '</strong><br>'
+    + (o.shipped ? '<span class="pill s">Отправлен</span>' : '<span class="pill">Подтверждён</span>') + '</div></div>'
+    + (o.items ? '<p class="muted" style="margin:.4rem 0">' + o.items.replace(/\\n/g, ' · ') + '</p>' : '')
+    + '<div class="row"><select id="st-' + o.id + '">'
+    + '<option value="preparing"' + (!o.shipped ? ' selected' : '') + '>Подтверждён — готовится к отправке</option>'
+    + '<option value="shipped"' + (o.shipped ? ' selected' : '') + '>Отправлен</option>'
+    + '</select><button onclick="save(\\'' + o.id + '\\')">Сохранить</button> <span id="msg-' + o.id + '"></span></div></div>').join('')
+    || '<p class="muted">Заказов пока нет.</p>';
+}
+async function save(id){
+  const shipped = document.getElementById('st-'+id).value === 'shipped';
+  const r = await fetch('/admin/api/set-status', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({orderId:id, shipped})});
+  const d = await r.json().catch(()=>({}));
+  document.getElementById('msg-'+id).innerHTML = r.ok && d.ok ? '<span class="ok">Сохранено</span>' : '<span class="err">Ошибка</span>';
+  if (r.ok && d.ok) load();
+}
+async function logout(){ await fetch('/admin/api/logout', {method:'POST'}); location.reload(); }
+</script></body></html>`);
+});
+
+app.post('/admin/api/login', express.json(), (req, res) => {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'ip');
+  if (!loginAllowed(ip)) return res.status(429).json({ error: 'Слишком много попыток. Попробуйте через 15 минут.' });
+  const { user, pass } = req.body || {};
+  if (!ADMIN_USER || !checkPass(pass) || String(user) !== ADMIN_USER)
+    return res.status(401).json({ error: 'Неверный логин или пароль' });
+  const token = crypto.randomBytes(32).toString('hex');
+  ADMIN_SESSIONS.set(token, Date.now() + 12 * 3600 * 1000);
+  res.setHeader('Set-Cookie', `dp_admin=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=43200`);
+  res.json({ ok: true });
+});
+app.post('/admin/api/logout', (req, res) => {
+  const m = String(req.headers.cookie || '').match(/dp_admin=([A-Za-z0-9_-]+)/);
+  if (m) ADMIN_SESSIONS.delete(m[1]);
+  res.setHeader('Set-Cookie', 'dp_admin=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0');
+  res.json({ ok: true });
+});
+app.get('/admin/api/orders', (req, res) => {
+  if (!adminAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const arr = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'orders.json'), 'utf8'));
+    res.json(arr.map(o => ({ id: o.id, email: o.email, name: o.name, city: o.city, amount: o.amount, currency: o.currency, items: o.items, shipped: !!o.shipped, ts: o.ts })));
+  } catch (_) { res.json([]); }
+});
+app.post('/admin/api/set-status', express.json(), (req, res) => {
+  if (!adminAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
+  const { orderId, shipped } = req.body || {};
+  if (typeof shipped !== 'boolean' || !/^cs_(test|live)_[A-Za-z0-9]+$/.test(String(orderId))) return res.status(400).json({ error: 'Bad request' });
+  try {
+    const file = path.join(__dirname, 'data', 'orders.json');
+    let arr = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+    const o = arr.find(x => x.id === orderId);
+    if (!o) return res.status(404).json({ error: 'Заказ не найден' });
+    o.shipped = shipped;
+    require('fs').writeFileSync(file, JSON.stringify(arr, null, 1));
+    res.json({ ok: true, orderId, shipped });
+  } catch (e) { res.status(500).json({ error: 'Не удалось сохранить' }); }
+});
+
 app.use((req, res) => res.status(404).sendFile(path.join(__dirname, 'public', '404.html')));
 app.listen(PORT, () => {
   console.log(`Deliplus UK store server running on port ${PORT}${MOCK_STRIPE ? ' (MOCK STRIPE MODE)' : ''}`);
