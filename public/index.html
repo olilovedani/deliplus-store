@@ -524,24 +524,26 @@
                 if (!email || !order) { alert('Please enter both your email and the receipt number from your receipt email.'); return; }
                 btn.disabled = true; btn.textContent = 'Checking…';
                 try {
-                    const r = await fetch('/api/order-status?email=' + encodeURIComponent(email) + '&order=' + encodeURIComponent(order));
-                    const d = await r.json();
+                    const r = await fetch('/api/order-status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: order, email: email }) });
+                    let d = {};
+                    try { d = await r.json(); } catch (_) {}
                     box.style.display = 'block';
-                    if (r.status === 429) { box.className = 'mt-4 text-sm text-orange-600 bg-orange-50 rounded-xl p-3'; box.textContent = d.error; }
-                    else if (d.found) {
-                        const st = d.status === 'shipped'
-                            ? '<span class="inline-block bg-green-100 text-green-800 font-bold px-2.5 py-0.5 rounded-full text-xs">Shipped &#128666;</span>' + (d.tracking ? ' <span class="text-xs text-gray-600">Tracking: <b>' + d.tracking + '</b></span>' : '')
-                            : '<span class="inline-block bg-amber-100 text-amber-800 font-bold px-2.5 py-0.5 rounded-full text-xs">In processing &#127968;</span>';
+                    if (r.status === 429) { box.className = 'mt-4 text-sm text-orange-600 bg-orange-50 rounded-xl p-3'; box.textContent = d.error || 'Too many attempts. Please try again later.'; }
+                    else if (r.ok && d.found) {
                         box.className = 'mt-4 text-sm text-gray-700 bg-[#F0FDF4] border border-green-100 rounded-xl p-3';
-                        box.innerHTML = '<p class="font-bold text-[#006838] mb-1">Order found &#9989;</p><p class="mb-1">Status: ' + st + '</p><p class="text-xs text-gray-500">Order: ' + d.order + '</p><p class="text-xs text-gray-500">Placed: ' + d.date + '</p><p class="text-xs text-gray-500">Item: ' + d.item + '</p>';
+                        box.innerHTML = '<p class="font-bold text-[#006838] mb-1">Order found &#9989;</p>'
+                            + '<p class="mb-1">Status: <b>' + d.order.status + '</b></p>'
+                            + (d.order.items ? '<p class="text-xs text-gray-500 mb-1">' + d.order.items + '</p>' : '')
+                            + (d.order.total ? '<p class="text-xs text-gray-500 mb-1">Total: ' + d.order.total + '</p>' : '')
+                            + (d.order.placedAt ? '<p class="text-xs text-gray-500">Placed: ' + d.order.placedAt + '</p>' : '');
                     } else {
                         /* Same message whether the email or the reference was wrong */
                         box.className = 'mt-4 text-sm text-gray-600 bg-gray-50 rounded-xl p-3';
-                        box.textContent = 'No order found for these details. Check the receipt number on your receipt email (e.g. 1223-8742) and the email you used at checkout.';
+                        box.textContent = d.error || 'No order found for these details. Check the receipt number on your receipt email (e.g. 1223-8742) and the email you used at checkout.';
                     }
                 } catch (e) { box.style.display = 'block'; box.className = 'mt-4 text-sm text-red-600'; box.textContent = 'Network error. Please try again later.'; }
                 btn.disabled = false; btn.textContent = 'Check my order';
             }
-        </script>
+            </script>
 </body>
 </html>

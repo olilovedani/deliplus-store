@@ -259,24 +259,6 @@ app.get('/admin/set-shipped', (req, res) => {
   require('fs').writeFileSync(path.join(__dirname, 'data', 'recent-orders.json'), JSON.stringify(arr, null, 1));
   res.json({ ok: true, order: order, status: 'shipped', tracking: tracking });
 });
-app.get('/api/order-status', (req, res) => {
-  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
-  if (statusRateLimited(ip)) return res.status(429).json({ error: 'Too many requests. Please try again in a few minutes.' });
-  const email = String(req.query.email || '').trim().toLowerCase();
-  const order = String(req.query.order || '').trim();
-  if (!email || !order || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Please enter your email and order reference.' });
-  const rec = loadOrders().find(o => o.email === email && (o.order === order || (o.order || '').includes(order)));
-  /* Identical response for "not found" regardless of which field was wrong */
-  if (!rec) return res.json({ found: false });
-  res.json({
-    found: true,
-    status: rec.status || 'processing',
-    order: rec.order,
-    tracking: rec.tracking || '',
-    date: new Date(rec.ts).toISOString().slice(0, 10),
-    item: rec.product || 'Deliplus products'
-  });
-});
 
 /* Social-proof popup: recent REAL orders (anonymised: first name + city), last 48h */
 app.get('/api/recent-orders', (req, res) => {
@@ -301,24 +283,6 @@ app.get('/admin/set-shipped', (req, res) => {
   rec.shippedTs = Date.now();
   require('fs').writeFileSync(path.join(__dirname, 'data', 'recent-orders.json'), JSON.stringify(arr, null, 1));
   res.json({ ok: true, order: order, status: 'shipped', tracking: tracking });
-});
-app.get('/api/order-status', (req, res) => {
-  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
-  if (statusRateLimited(ip)) return res.status(429).json({ error: 'Too many requests. Please try again in a few minutes.' });
-  const email = String(req.query.email || '').trim().toLowerCase();
-  const order = String(req.query.order || '').trim();
-  if (!email || !order || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Please enter your email and order reference.' });
-  const rec = loadOrders().find(o => o.email === email && (o.order === order || (o.order || '').includes(order)));
-  /* Identical response for "not found" regardless of which field was wrong */
-  if (!rec) return res.json({ found: false });
-  res.json({
-    found: true,
-    status: rec.status || 'processing',
-    order: rec.order,
-    tracking: rec.tracking || '',
-    date: new Date(rec.ts).toISOString().slice(0, 10),
-    item: rec.product || 'Deliplus products'
-  });
 });
 
 /* Social-proof popup: recent REAL orders (anonymised: first name + city), last 48h */
