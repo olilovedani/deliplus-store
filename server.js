@@ -741,12 +741,15 @@ app.get('/admin/api/business', async (req, res) => {
     const deliveryCost = o.deliveryCost != null ? o.deliveryCost : st.defaultDeliveryCostGbp;
     /* Stripe fee from balance_transaction (cached in orders.json) */
     let fee = o.feeCents != null ? o.feeCents / 100 : null;
-    if (fee == null && !MOCK_STRIPE && /^cs_/.test(String(o.id))) {
+    if ((fee == null || o.shippingCharged == null) && !MOCK_STRIPE && /^cs_/.test(String(o.id))) {
       try {
-        let pi = o.paymentIntent;
-        if (!pi) { const s = await stripe.checkout.sessions.retrieve(o.id); pi = s.payment_intent; o.paymentIntent = pi || ''; dirty = true; }
-        if (pi) {
-          const chl = await stripe.charges.list({ payment_intent: pi, limit: 1 });
+        if (o.shippingCharged == null || !o.paymentIntent) {
+          const s = await stripe.checkout.sessions.retrieve(o.id);
+          if (o.shippingCharged == null && s.shipping_cost && s.shipping_cost.amount_total != null) { o.shippingCharged = s.shipping_cost.amount_total; dirty = true; }
+          if (!o.paymentIntent) { o.paymentIntent = s.payment_intent || ''; dirty = true; }
+        }
+        if (fee == null && o.paymentIntent) {
+          const chl = await stripe.charges.list({ payment_intent: o.paymentIntent, limit: 1 });
           const ch = chl.data && chl.data[0];
           if (ch && ch.balance_transaction) {
             const bt = await stripe.balanceTransactions.retrieve(ch.balance_transaction);
@@ -755,17 +758,20 @@ app.get('/admin/api/business', async (req, res) => {
         }
       } catch (_) {}
     }
+    const delCharged = o.shippingCharged != null ? o.shippingCharged / 100 : null;
     const missing = [];
     if (!costKnown) missing.push('cost');
     if (!deliveryKnown) missing.push('delivery');
     if (fee == null) missing.push('fee');
     const profit = (revenue != null && itemsCost != null && deliveryKnown) ? fmt2(revenue - itemsCost - (deliveryCost || 0) - (fee || 0)) : null;
-    rows.push({ id: o.id, orderNo: o.receiptNumber ? '#' + o.receiptNumber : ('DP-' + String(o.id).slice(-8).toUpperCase()), date: new Date(ts).toISOString().slice(0, 10), email: o.email, name: o.name, revenue, itemsCost, deliveryCost: deliveryKnown ? deliveryCost : null, fee, profit, missing });
+    rows.push({ id: o.id, orderNo: o.receiptNumber ? '#' + o.receiptNumber : ('DP-' + String(o.id).slice(-8).toUpperCase()), date: new Date(ts).toISOString().slice(0, 10), email: o.email, name: o.name, deliveryCharged: delCharged, goodsRevenue: revenue != null ? fmt2(revenue - (delCharged || 0)) : null, revenue, itemsCost, deliveryCost: deliveryKnown ? deliveryCost : null, fee, profit, missing });
   }
   if (dirty) { try { require('fs').writeFileSync(path.join(__dirname, 'data', 'orders.json'), JSON.stringify(oarr, null, 1)); } catch (_) {} }
   const sum = k => fmt2(rows.reduce((a, r) => a + (r[k] || 0), 0));
   const exact = rows.filter(r => !r.missing.includes('cost') && !r.missing.includes('delivery'));
-  const totals = { orders: rows.length, flagged: rows.length - exact.length, revenue: sum('revenue'), itemsCost: sum('itemsCost'), deliveryCost: fmt2(exact.reduce((a, r) => a + (r.deliveryCost || 0), 0)), fees: sum('fee'), profit: fmt2(exact.reduce((a, r) => a + (r.profit || 0), 0)), exactOrders: exact.length };
+  const delChargedSum = fmt2(rows.reduce((a, r) => a + (r.deliveryCharged || 0), 0));
+  const delCostSum = fmt2(exact.reduce((a, r) => a + (r.deliveryCost || 0), 0));
+  const totals = { orders: rows.length, flagged: rows.length - exact.length, revenue: sum('revenue'), goodsRevenue: fmt2(rows.reduce((a, r) => a + (r.goodsRevenue || 0), 0)), deliveryCharged: delChargedSum, deliveryCost: delCostSum, deliveryNet: fmt2(delChargedSum - delCostSum), itemsCost: sum('itemsCost'), fees: sum('fee'), profit: fmt2(exact.reduce((a, r) => a + (r.profit || 0), 0)), exactOrders: exact.length };
   rows.sort((a, b) => b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id)));
   res.json({ totals, orders: rows, settings: { defaultDeliveryCostGbp: st.defaultDeliveryCostGbp, fxRate: st.fxRate } });
 });

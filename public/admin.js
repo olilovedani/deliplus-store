@@ -159,14 +159,14 @@ async function loadBiz() {
   if (el('set-delivery').value === '') el('set-delivery').value = BIZ.settings.defaultDeliveryCostGbp != null ? BIZ.settings.defaultDeliveryCostGbp : '';
   if (el('set-fx').value === '') el('set-fx').value = BIZ.settings.fxRate != null ? BIZ.settings.fxRate : '';
   const t = BIZ.totals;
-  el('biz-cards').innerHTML = bizCard('Заказов', t.orders) + bizCard('Выручка', gbp(t.revenue)) + bizCard('Закупка', gbp(t.itemsCost)) + bizCard('Доставка', gbp(t.deliveryCost)) + bizCard('Комиссия Stripe', gbp(t.fees))
+  el('biz-cards').innerHTML = bizCard('Заказов', t.orders) + bizCard('Выручка (всего)', gbp(t.revenue)) + bizCard('— из неё доставка (клиент)', gbp(t.deliveryCharged)) + bizCard('Выручка (товары)', gbp(t.goodsRevenue)) + bizCard('Закупка', gbp(t.itemsCost)) + bizCard('Доставка (наша, перевозчику)', gbp(t.deliveryCost)) + bizCard('Маржа доставки', gbp(t.deliveryNet)) + bizCard('Комиссия Stripe', gbp(t.fees))
     + '<div class="card" style="min-width:10rem"><div class="muted">Прибыль (точная)</div><strong style="color:#047857;font-size:1.2rem">' + gbp(t.profit) + '</strong><div class="muted">' + t.exactOrders + ' из ' + t.orders + ' заказов' + (t.flagged ? ' · ⚠ ' + t.flagged + ' без затрат' : '') + '</div></div>';
   const rows = BIZ.orders.map(function (o) {
     const flags = o.missing.map(function (m) { return m === 'cost' ? '⚠ нет закупочной цены' : m === 'delivery' ? '⚠ нет стоимости доставки' : 'нет комиссии Stripe'; }).join(', ');
     return '<tr><td>' + o.date + '</td><td>' + esc(o.orderNo) + '<br><span class="muted">' + esc(o.name || '') + '</span></td>'
-      + '<td>' + gbp(o.revenue) + '</td>'
+      + '<td>' + gbp(o.revenue) + '<br><span class="muted">товары ' + gbp(o.goodsRevenue) + ' · дост. ' + gbp(o.deliveryCharged) + '</span></td>'
       + '<td>' + (o.itemsCost == null ? '<span class="muted">⚠ нет данных</span>' : gbp(o.itemsCost)) + '</td>'
-      + '<td><input id="dlv-' + o.id + '" type="number" step="0.01" min="0" value="' + (o.deliveryCost != null ? o.deliveryCost : '') + '" placeholder="—"></td>'
+      + '<td><input title="Сколько вы платите перевозчику за этот заказ" id="dlv-' + o.id + '" type="number" step="0.01" min="0" value="' + (o.deliveryCost != null ? o.deliveryCost : '') + '" placeholder="—"></td>'
       + '<td>' + gbp(o.fee) + '</td>'
       + '<td>' + (o.profit == null ? '<span class="muted">' + (flags || '—') + '</span>' : '<b style="color:' + (o.profit >= 0 ? '#047857' : '#dc2626') + '">' + gbp(o.profit) + '</b>') + '</td>'
       + '<td><button onclick="saveDelivery(\'' + o.id + '\')" title="Сохранить доставку">✓</button></td></tr>';
