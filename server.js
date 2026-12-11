@@ -655,7 +655,7 @@ app.get('/admin/api/orders', async (req, res) => {
     let dirty = false;
     if (!MOCK_STRIPE) {
       for (const o of arr) {
-        if ((!o.address || !o.addr || !o.phone) && /^cs_/.test(String(o.id))) {
+        if ((!o.address || !o.addr || !o.phone || !o.lines || !o.lines.length || !o.items) && /^cs_/.test(String(o.id))) {
           try {
             const sess = await stripe.checkout.sessions.retrieve(o.id);
             const shp = (sess.collected_information && sess.collected_information.shipping_details) || null;
@@ -666,6 +666,22 @@ app.get('/admin/api/orders', async (req, res) => {
               o.address = sess.metadata.client_address || '';
             }
             if (!o.phone) o.phone = String((sess.metadata && sess.metadata.client_phone) || (sess.customer_details && sess.customer_details.phone) || '');
+            if ((!o.lines || !o.lines.length || !o.items) && o.id === sess.id) {
+              try {
+                const li = await stripe.checkout.sessions.listLineItems(sess.id, { limit: 50 });
+                o.lines = li.data.map(l => {
+                  const p = Object.values(CATALOG).find(c => c.name === (l.description || ''));
+                  return { name: (l.description || 'Item'), qty: l.quantity || 1, price: +((l.amount_total || 0) / 100).toFixed(2), image: p ? p.image : '', pid: p ? p.id : null };
+                });
+                if (!o.items) o.items = li.data.map(l => (l.description || 'Item') + ' \u00d7 ' + l.quantity).join('; ');
+              } catch (_) {}
+            }
+            if (!o.receiptNumber && sess.payment_intent) {
+              try {
+                const chl = await stripe.charges.list({ payment_intent: sess.payment_intent, limit: 1 });
+                if (chl.data[0] && chl.data[0].receipt_number) o.receiptNumber = chl.data[0].receipt_number;
+              } catch (_) {}
+            }
             dirty = true;
           } catch (e) { break; }
         }
