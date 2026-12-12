@@ -167,7 +167,7 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
               if (town) cityFinal = String(town).toUpperCase().slice(0, 24);
             } catch (_) {}
           }
-          arr.unshift({ ts: Date.now(), name: firstName, city: cityFinal, product: firstProd || 'a Deliplus product', pid: firstPid, image: firstImg,
+          arr.unshift({ ts: Date.now(), name: firstName, city: cityFinal, country: (addrObj && addrObj.country) || '', product: firstProd || 'a Deliplus product', pid: firstPid, image: firstImg,
             email: String(m.client_email || (s.customer_details && s.customer_details.email) || '').toLowerCase(),
             order: s.id || '',
             status: 'processing',          /* processing -> shipped (set by owner via admin endpoint) */
@@ -291,14 +291,21 @@ async function resolveCity(c) {
     return out;
   } catch (_) { return raw; }
 }
+const COUNTRY_NAMES = { GB: 'United Kingdom', IE: 'Ireland', ES: 'Spain', FR: 'France', DE: 'Germany', IT: 'Italy', NL: 'Netherlands', BE: 'Belgium', PT: 'Portugal', AT: 'Austria', PL: 'Poland', SE: 'Sweden', FI: 'Finland', DK: 'Denmark', GR: 'Greece', NO: 'Norway', LT: 'Lithuania', LV: 'Latvia', EE: 'Estonia', US: 'United States', CA: 'Canada', AU: 'Australia', NZ: 'New Zealand', CH: 'Switzerland' };
 app.get('/api/recent-orders', async (req, res) => {
   try {
     let arr = [];
     try { arr = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'recent-orders.json'), 'utf8')); } catch (_) {}
+    /* country lookup for legacy rows: match the same order in orders.json (Stripe address) */
+    let ordersIdx = {};
+    try { ordersIdx = Object.fromEntries(JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'orders.json'), 'utf8')).map(o => [o.id, o])); } catch (_) {}
     const cutoff = Date.now() - 48 * 3600 * 1000;
     const rows = arr.filter(o => o && o.ts >= cutoff).slice(0, 20);
-    for (const o of rows) o.city = await resolveCity(o.city);
-    res.json(rows);
+    res.json(rows.map(o => {
+      let cc = String(o.country || '').toUpperCase();
+      if (!cc && ordersIdx[o.order] && ordersIdx[o.order].addr && ordersIdx[o.order].addr.country) cc = String(ordersIdx[o.order].addr.country).toUpperCase();
+      return { ts: o.ts, name: o.name, country: COUNTRY_NAMES[cc] || (cc ? cc : ''), product: o.product, pid: o.pid, image: o.image, order: o.order, status: o.status, tracking: o.tracking };
+    }));
   } catch (_) { res.json([]); }
 });
 
