@@ -298,14 +298,26 @@ app.get('/api/recent-orders', async (req, res) => {
     try { arr = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'recent-orders.json'), 'utf8')); } catch (_) {}
     /* country lookup for legacy rows: match the same order in orders.json (Stripe address) */
     let ordersIdx = {};
-    try { ordersIdx = Object.fromEntries(JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'orders.json'), 'utf8')).map(o => [o.id, o])); } catch (_) {}
+    let allOrders = [];
+    try { allOrders = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'orders.json'), 'utf8')); ordersIdx = Object.fromEntries(allOrders.map(o => [o.id, o])); } catch (_) {}
     const cutoff = Date.now() - 48 * 3600 * 1000;
-    const rows = arr.filter(o => o && o.ts >= cutoff).slice(0, 20);
-    res.json(rows.map(o => {
+    /* Pool for the popup: recent feed rows + EVERY real paid order on file,
+     * deduped by order id. Safe fields only — no email/phone/address/session id. */
+    const seen = new Set();
+    const pool = [];
+    const push = o => { if (o && o.order && !seen.has(o.order)) { seen.add(o.order); pool.push(o); } };
+    for (const o of arr.filter(x => x && x.ts >= cutoff).slice(0, 20)) {
       let cc = String(o.country || '').toUpperCase();
       if (!cc && ordersIdx[o.order] && ordersIdx[o.order].addr && ordersIdx[o.order].addr.country) cc = String(ordersIdx[o.order].addr.country).toUpperCase();
-      return { ts: o.ts, name: o.name, country: COUNTRY_NAMES[cc] || (cc ? cc : ''), product: o.product, pid: o.pid, image: o.image, order: o.order, status: o.status, tracking: o.tracking };
-    }));
+      push({ ts: o.ts, name: o.name, country: COUNTRY_NAMES[cc] || (cc ? cc : ''), product: o.product, pid: o.pid, image: o.image });
+    }
+    for (const o of allOrders) {
+      if (!o || o.paymentStatus === 'refunded') continue;
+      const line = (o.lines && o.lines[0]) || null;
+      const cc = o.addr ? String(o.addr.country || '').toUpperCase() : '';
+      push({ order: o.id, ts: o.ts, name: o.name || 'A customer', country: COUNTRY_NAMES[cc] || (cc ? cc : ''), product: line ? line.name : (String(o.items || '').split(';')[0].trim() || 'a Deliplus product'), pid: line ? line.pid : null, image: line ? line.image : '' });
+    }
+    res.json(pool.slice(0, 20));
   } catch (_) { res.json([]); }
 });
 
@@ -324,15 +336,6 @@ app.get('/admin/set-shipped', (req, res) => {
   res.json({ ok: true, order: order, status: 'shipped', tracking: tracking });
 });
 
-/* Social-proof popup: recent REAL orders (anonymised: first name + city), last 48h */
-app.get('/api/recent-orders', (req, res) => {
-  try {
-    let arr = [];
-    try { arr = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'recent-orders.json'), 'utf8')); } catch (_) {}
-    const cutoff = Date.now() - 48 * 3600 * 1000;
-    res.json(arr.filter(o => o && o.ts >= cutoff).slice(0, 20));
-  } catch (_) { res.json([]); }
-});
 
 /* ---- Order status lookup: email + order reference required together (no email-only enumeration).
  * Rate-limited per IP; Stripe is queried ONLY here, server-side; secret key never leaves the server. ---- */

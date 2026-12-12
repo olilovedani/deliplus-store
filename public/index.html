@@ -575,9 +575,13 @@
                 try { orders = await (await fetch('/api/recent-orders')).json(); } catch (e) { return; }
                 if (!Array.isArray(orders) || orders.length === 0) return;
                 const el = document.getElementById('social-proof');
-                let i = 0;
+                let lastIdx = -1;
                 function show() {
-                    const o = orders[i % orders.length]; i++;
+                    /* A DIFFERENT order each display: random pick, never the previous one back-to-back */
+                    let j;
+                    do { j = Math.floor(Math.random() * orders.length); } while (orders.length > 1 && j === lastIdx);
+                    lastIdx = j;
+                    const o = orders[j];
                     const img = document.getElementById('sp-img');
                     img.src = o.image && o.image.startsWith('http') ? o.image : (location.origin + (o.image || ''));
                     img.alt = o.product || 'Deliplus product';
