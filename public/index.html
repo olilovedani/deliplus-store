@@ -75,11 +75,31 @@
                     <input type="search" id="product-search-mobile" placeholder="Search products, categories..." class="w-full bg-white border border-[#E2E8F0] rounded-full pl-10 pr-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#006838]/30">
                 </div>
                 <button onclick="document.getElementById('order-lookup-modal').classList.remove('hidden')" class="shrink-0 flex items-center gap-1.5 text-xs font-semibold text-[#006838] bg-[#D8F3E5] hover:bg-[#bfe9d5] rounded-full px-3.5 py-2.5 transition whitespace-nowrap" title="Track your order">&#128230; Track</button>
+                <button id="burger-btn" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu" onclick="toggleMobileMenu()" class="shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-[#D8F3E5] hover:bg-[#bfe9d5] transition" title="Menu" aria-label="Open menu">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="#006838" stroke-width="2" stroke-linecap="round"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
+                </button>
                 <button onclick="showWishlist()" class="shrink-0 relative flex items-center justify-center w-10 h-10 rounded-full bg-[#D8F3E5] hover:bg-[#bfe9d5] transition" title="Your wishlist" aria-label="Your wishlist">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="#006838" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                     <span class="wl-badge hidden absolute -top-1.5 -right-1.5 bg-[#005934] text-white text-[10px] font-black min-w-[1.2rem] h-5 px-1 rounded-full items-center justify-center border-2 border-white" aria-live="polite">0</span>
                 </button>
             </div>
+        </div>
+        <div id="mobile-menu" class="hidden md:hidden absolute left-0 right-0 top-full bg-white border-b border-[#E2E8F0] shadow-lg z-50">
+            <nav aria-label="Mobile menu" class="py-2">
+                <a href="/#all" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">All products</a>
+                <a href="/#makeup" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">Makeup</a>
+                <a href="/#eyes" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">Eyes &amp; Brows</a>
+                <a href="/#lips" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">Lips</a>
+                <a href="/#face" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">Facial Care</a>
+                <a href="/#body" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">Body Care</a>
+                <a href="/#hair" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">Hair Care</a>
+                <a href="/blog/" class="block px-5 py-3 text-sm font-medium text-[#006838] hover:bg-[#F0FDF4]">Blog</a>
+                <a href="/about-deliplus/" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">About Deliplus</a>
+                <a href="/shipping-to-uk/" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">Shipping to the UK</a>
+                <a href="/returns-refunds/" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">Returns &amp; Refunds</a>
+                <a href="/faq/" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">FAQ</a>
+                <a href="/contact/" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">Contact</a>
+            </nav>
         </div>
     </header>
 
@@ -598,6 +618,31 @@
                 }
                 show();
                 setInterval(show, 30000);
+            })();
+            function toggleMobileMenu() {
+                const m = document.getElementById('mobile-menu');
+                const b = document.getElementById('burger-btn');
+                const open = m.classList.toggle('hidden') === false;
+                b.setAttribute('aria-expanded', open ? 'true' : 'false');
+                b.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+            }
+            (function () {
+                const m = document.getElementById('mobile-menu');
+                const b = document.getElementById('burger-btn');
+                m.addEventListener('click', function (e) {
+                    if (e.target.tagName === 'A' && !m.classList.contains('hidden')) {
+                        m.classList.add('hidden');
+                        b.setAttribute('aria-expanded', 'false');
+                        b.setAttribute('aria-label', 'Open menu');
+                    }
+                });
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && !m.classList.contains('hidden')) {
+                        m.classList.add('hidden');
+                        b.setAttribute('aria-expanded', 'false');
+                        b.setAttribute('aria-label', 'Open menu');
+                    }
+                });
             })();
             function closeSocialProof() {
                 document.getElementById('social-proof').style.display = 'none';
