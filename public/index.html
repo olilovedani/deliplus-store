@@ -168,12 +168,16 @@
            source of truth for prices (base cost × 2.5, GBP, integer pence). */
         let products = [];
         let cart = [];
+        const saveCart = () => { try { localStorage.setItem('dp-cart', JSON.stringify(cart)); } catch (e) {} };
+        /* Restore basket on every page load (logo click, F5, back-from-Stripe) */
+        try { cart = JSON.parse(localStorage.getItem('dp-cart') || '[]'); if (!Array.isArray(cart)) cart = []; } catch (e) { cart = []; }
         let currentCategory = 'all';
         let cardQuantities = {};
         let wishlist = new Set();
         let searchTerm = '';
 
         try { wishlist = new Set(JSON.parse(localStorage.getItem('dp-wishlist') || '[]')); } catch (e) {}
+        updateCartUI();
 
         const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });
 
@@ -308,7 +312,10 @@
             cardQuantities[id] = 1;
             const el = document.getElementById('card-qty-' + id); if (el) el.textContent = 1;
             updateCartUI();
-            toggleCart(true);
+            saveCart();
+            showToast('Added to basket \u2713');
+            const badge = document.getElementById('cart-count');
+            if (badge) { badge.style.transition = 'transform .2s'; badge.style.transform = 'scale(1.5)'; setTimeout(function () { badge.style.transform = 'scale(1)'; }, 250); }
             /* GA4 ecommerce event: add_to_cart (secondary conversion) */
             if (window.gtag) gtag('event', 'add_to_cart', { currency: 'GBP', value: +(product.price * qtyToAdd).toFixed(2), items: [{ item_id: String(product.id), item_name: product.name, price: product.price, quantity: qtyToAdd }] });
         }
@@ -345,7 +352,21 @@
             document.getElementById('cart-total').textContent = gbp.format(total);
         }
 
-        function removeFromCart(id) { cart = cart.filter(item => item.id !== id); updateCartUI(); }
+        function removeFromCart(id) { cart = cart.filter(item => item.id !== id); updateCartUI(); saveCart(); }
+        function showToast(msg) {
+            let t = document.getElementById('add-toast');
+            if (!t) {
+                t = document.createElement('div');
+                t.id = 'add-toast';
+                t.className = 'fixed left-1/2 -translate-x-1/2 z-[80] bg-[#006838] text-white text-sm font-bold px-5 py-3 rounded-full shadow-lg';
+                t.style.cssText += ';bottom:1.25rem;transition:opacity .3s;opacity:0;pointer-events:none';
+                document.body.appendChild(t);
+            }
+            t.textContent = msg;
+            requestAnimationFrame(function () { t.style.opacity = '1'; });
+            clearTimeout(t._h);
+            t._h = setTimeout(function () { t.style.opacity = '0'; }, 2000);
+        }
         function toggleCart(open) {
             const m = document.getElementById('cart-modal');
             if (open) m.classList.remove('hidden'); else m.classList.toggle('hidden');

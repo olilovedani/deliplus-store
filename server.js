@@ -154,10 +154,20 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
           try { arr = JSON.parse(fsio.readFileSync(file, 'utf8')); } catch (_) {}
           const firstName = String(m.client_name || '').trim().split(/\s+/)[0] || 'A customer';
           const parts = String(m.client_address || '').split(',').map(x => x.trim()).filter(Boolean);
-          const skip = parts.filter(p2 => { const t = p2.replace(/\s+/g, ''); return !t || /^[0-9]/.test(t) || /^[A-Z]{2,3}$/.test(t); });
+          const isUkPost = t2 => /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(String(t2).trim());
+          const skip = parts.filter(p2 => { const t = p2.replace(/\s+/g, ''); return !t || /^[0-9]/.test(t) || /^[A-Z]{2,3}$/.test(t) || isUkPost(p2); });
           const candidates = parts.filter(p2 => !skip.includes(p2));
-          const cityFromAddr = (candidates.length ? candidates[candidates.length - 1] : '').toUpperCase().slice(0, 20);
-          arr.unshift({ ts: Date.now(), name: firstName, city: cityFromAddr, product: firstProd || 'a Deliplus product', pid: firstPid, image: firstImg,
+          let cityFinal = (candidates.length ? candidates[candidates.length - 1] : '').toUpperCase().slice(0, 24);
+          /* Postcode ended up as "city"? Resolve it to the real town via postcodes.io */
+          if (isUkPost(cityFinal)) {
+            try {
+              const pr = await fetch('https://api.postcodes.io/postcodes/' + encodeURIComponent(cityFinal.replace(/\s+/g, '')));
+              const pj = await pr.json();
+              const town = pj && pj.result ? (pj.result.post_town || pj.result.admin_district) : null;
+              if (town) cityFinal = String(town).toUpperCase().slice(0, 24);
+            } catch (_) {}
+          }
+          arr.unshift({ ts: Date.now(), name: firstName, city: cityFinal, product: firstProd || 'a Deliplus product', pid: firstPid, image: firstImg,
             email: String(m.client_email || (s.customer_details && s.customer_details.email) || '').toLowerCase(),
             order: s.id || '',
             status: 'processing',          /* processing -> shipped (set by owner via admin endpoint) */
@@ -266,12 +276,29 @@ app.get('/admin/set-shipped', (req, res) => {
 });
 
 /* Social-proof popup: recent REAL orders (anonymised: first name + city), last 48h */
-app.get('/api/recent-orders', (req, res) => {
+const POSTCODE_TOWN_CACHE = new Map();
+async function resolveCity(c) {
+  const raw = String(c || '').trim();
+  if (!/^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(raw)) return raw;
+  const key = raw.replace(/\s+/g, '').toUpperCase();
+  if (POSTCODE_TOWN_CACHE.has(key)) return POSTCODE_TOWN_CACHE.get(key);
+  try {
+    const pr = await fetch('https://api.postcodes.io/postcodes/' + encodeURIComponent(key));
+    const pj = await pr.json();
+    const town = pj && pj.result ? (pj.result.post_town || pj.result.admin_district) : null;
+    const out = town ? String(town).toUpperCase().slice(0, 24) : raw;
+    POSTCODE_TOWN_CACHE.set(key, out);
+    return out;
+  } catch (_) { return raw; }
+}
+app.get('/api/recent-orders', async (req, res) => {
   try {
     let arr = [];
     try { arr = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'recent-orders.json'), 'utf8')); } catch (_) {}
     const cutoff = Date.now() - 48 * 3600 * 1000;
-    res.json(arr.filter(o => o && o.ts >= cutoff).slice(0, 20));
+    const rows = arr.filter(o => o && o.ts >= cutoff).slice(0, 20);
+    for (const o of rows) o.city = await resolveCity(o.city);
+    res.json(rows);
   } catch (_) { res.json([]); }
 });
 

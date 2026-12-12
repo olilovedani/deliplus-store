@@ -58,5 +58,5 @@
             if (cfg.ads && cfg.ads_label) window.gtag('event', 'conversion', { send_to: cfg.ads + '/' + cfg.ads_label, value: value, currency: currency, transaction_id: order.transaction_id });
         })();
     </script>
-</body>
+<script>try{localStorage.removeItem("dp-cart");}catch(e){}</script></body>
 </html>
