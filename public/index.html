@@ -55,9 +55,10 @@
             </div>
 
             <div class="flex items-center gap-3 sm:gap-5 ml-auto shrink-0">
-                <button onclick="showWishlist()" class="hidden lg:flex items-center gap-1.5 text-sm font-medium text-[#1E293B] hover:text-[#006838]">
+                <button onclick="showWishlist()" class="relative hidden lg:flex items-center gap-1.5 text-sm font-medium text-[#1E293B] hover:text-[#006838]">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                     Wishlist
+                    <span id="wish-count" class="hidden bg-[#005934] text-white text-xs font-black min-w-[1.4rem] h-6 px-1.5 rounded-full items-center justify-center" aria-live="polite">0</span>
                 </button>
                 <button onclick="toggleCart()" class="relative flex items-center gap-2 bg-[#007A48] hover:bg-[#006838] text-white px-4 sm:px-5 py-2.5 rounded-full font-medium transition">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
@@ -190,6 +191,7 @@
         const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });
         updateCartUI(); /* render restored basket (after gbp is defined) */
         renderWishlistPanel(); /* wishlist panel content ready even before first open */
+        updateWishlistBadge();
 
         const CATEGORIES = [
             { id: 'all',    name: 'All products' },
@@ -301,8 +303,18 @@
 
         /* ONE source of truth: every change goes through updateWishlist() ->
          * persists, re-renders the panel, and syncs every heart icon on the page. */
+        function updateWishlistBadge() {
+            const b = document.getElementById('wish-count');
+            if (!b) return;
+            const n = wishlist.size;
+            b.textContent = n;
+            b.classList.toggle('hidden', n === 0);
+            b.classList.toggle('flex', n > 0);
+        }
+
         function updateWishlist() {
             localStorage.setItem('dp-wishlist', JSON.stringify([...wishlist]));
+            updateWishlistBadge();
             renderWishlistPanel();
             document.querySelectorAll('.dp-card').forEach(function (card) {
                 const btn = card.querySelector('button[onclick^="toggleWishlist"]');
@@ -363,6 +375,7 @@
             if (e.key !== 'dp-wishlist') return;
             try { wishlist = new Set(JSON.parse(e.newValue || '[]')); } catch (err) { return; }
             renderWishlistPanel();
+            updateWishlistBadge();
             document.querySelectorAll('.dp-card').forEach(function (card) {
                 const btn = card.querySelector('button[onclick^="toggleWishlist"]');
                 if (!btn) return;
