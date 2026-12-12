@@ -107,6 +107,19 @@
         <strong>SLU Deliplus UK</strong> · 85 Great Portland St, Harley St, London W1W 7LT, United Kingdom · <a href="mailto:client@deliplus.uk" style="color:#a7f3d0">client@deliplus.uk</a><br>© Deliplus UK · Authentic Spanish cosmetics, shipped worldwide 🌍 · Secure payments by Stripe
     </footer>
 
+
+    <!-- Wishlist slide-over: single source of truth = wishlist Set <-> localStorage dp-wishlist -->
+    <div id="wishlist-modal" class="hidden fixed inset-0 z-[75]">
+        <div class="absolute inset-0 bg-black/40" onclick="toggleWishlistModal()"></div>
+        <div class="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col">
+            <div class="p-4 sm:p-5 border-b flex justify-between items-center bg-[#006838] text-white">
+                <h2 class="text-lg font-bold">&#10084; Your Wishlist <span id="wl-count" class="text-sm font-semibold opacity-80"></span></h2>
+                <button onclick="toggleWishlistModal()" class="text-white/80 hover:text-white text-2xl font-bold px-2" aria-label="Close wishlist">&times;</button>
+            </div>
+            <div id="wl-items" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 divide-y divide-gray-100"></div>
+            <div class="p-4 border-t bg-gray-50 text-xs text-gray-500">Tap the &hearts; on any product to add or remove it here. Saved in this browser.</div>
+        </div>
+    </div>
     <!-- Slide-over basket -->
     <div id="cart-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex justify-end">
         <div class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl">
@@ -284,20 +297,74 @@
             document.getElementById('card-qty-' + id).textContent = next;
         }
 
-        function toggleWishlist(id, btn) {
-            if (wishlist.has(id)) wishlist.delete(id); else wishlist.add(id);
+        /* ONE source of truth: every change goes through updateWishlist() ->
+         * persists, re-renders the panel, and syncs every heart icon on the page. */
+        function updateWishlist() {
             localStorage.setItem('dp-wishlist', JSON.stringify([...wishlist]));
-            const svg = btn.querySelector('svg');
-            const on = wishlist.has(id);
-            svg.setAttribute('fill', on ? '#e11d48' : 'none');
-            svg.setAttribute('stroke', on ? '#e11d48' : '#1E293B');
+            renderWishlistPanel();
+            document.querySelectorAll('.dp-card').forEach(function (card) {
+                const btn = card.querySelector('button[onclick^="toggleWishlist"]');
+                if (!btn) return;
+                const pid = parseInt((btn.getAttribute('onclick') || '').match(/\d+/), 10);
+                const on = wishlist.has(pid);
+                const svg = btn.querySelector('svg');
+                if (svg) { svg.setAttribute('fill', on ? '#e11d48' : 'none'); svg.setAttribute('stroke', on ? '#e11d48' : '#1E293B'); }
+            });
         }
 
-        function showWishlist() {
-            if (wishlist.size === 0) { alert('Your wishlist is empty. Tap the heart on any product to save it here.'); return; }
-            const names = products.filter(p => wishlist.has(p.id)).map(p => '• ' + p.name + ' — ' + gbp.format(p.price)).join('\n');
-            alert('Your wishlist (' + wishlist.size + '):\n\n' + names + '\n\nWishlist items are saved in this browser.');
+        function toggleWishlist(id, btn) {
+            if (wishlist.has(id)) wishlist.delete(id); else wishlist.add(id);
+            updateWishlist();
         }
+
+        function removeFromWishlist(id) {
+            wishlist.delete(id);
+            updateWishlist();
+        }
+
+        function showWishlist() { toggleWishlistModal(); }
+
+        function toggleWishlistModal() {
+            const m = document.getElementById('wishlist-modal');
+            m.classList.toggle('hidden');
+            if (!m.classList.contains('hidden')) renderWishlistPanel();
+        }
+
+        function renderWishlistPanel() {
+            const box = document.getElementById('wl-items');
+            if (!box) return;
+            const items = products.filter(p => wishlist.has(p.id));
+            document.getElementById('wl-count').textContent = '(' + items.length + ')';
+            if (!items.length) {
+                box.innerHTML = '<div class="text-center py-14 text-gray-400 text-sm">&hearts; Your wishlist is empty.<br>Tap the heart on any product to save it here.</div>';
+                return;
+            }
+            box.innerHTML = items.map(function (p) {
+                return '<div class="flex items-center gap-3 pt-3">'
+                    + '<a href="/product/' + p.id + '" class="shrink-0"><img src="' + p.image + '" alt="' + p.name + '" class="w-16 h-16 object-contain rounded-xl border border-gray-100 bg-white"></a>'
+                    + '<div class="flex-1 min-w-0"><a href="/product/' + p.id + '" class="block text-xs font-semibold text-gray-800 leading-snug hover:text-[#006838] line-clamp-2">' + p.name + '</a>'
+                    + '<p class="text-sm font-black text-[#007A48] mt-1">' + gbp.format(p.price) + '</p></div>'
+                    + '<div class="flex flex-col items-end gap-2">'
+                    + '<button onclick="removeFromWishlist(' + p.id + ')" title="Remove from wishlist" aria-label="Remove from wishlist" class="text-gray-300 hover:text-red-500 text-xl font-bold leading-none px-1">&times;</button>'
+                    + '<a href="/product/' + p.id + '" class="text-[11px] font-semibold text-[#006838] hover:underline whitespace-nowrap">View &rarr;</a>'
+                    + '</div></div>';
+            }).join('');
+        }
+
+        /* Keep hearts + panel in sync across tabs/windows */
+        window.addEventListener('storage', function (e) {
+            if (e.key !== 'dp-wishlist') return;
+            try { wishlist = new Set(JSON.parse(e.newValue || '[]')); } catch (err) { return; }
+            renderWishlistPanel();
+            document.querySelectorAll('.dp-card').forEach(function (card) {
+                const btn = card.querySelector('button[onclick^="toggleWishlist"]');
+                if (!btn) return;
+                const pid = parseInt((btn.getAttribute('onclick') || '').match(/\d+/), 10);
+                const on = wishlist.has(pid);
+                const svg = btn.querySelector('svg');
+                if (svg) { svg.setAttribute('fill', on ? '#e11d48' : 'none'); svg.setAttribute('stroke', on ? '#e11d48' : '#1E293B'); }
+            });
+        });
 
         function addToCart(id) {
             const product = products.find(p => p.id === id);
