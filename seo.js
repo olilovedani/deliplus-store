@@ -250,14 +250,35 @@ async function submitReview(ev, id) {
     }
     const cat = CATS[p.category] || { label: p.category };
     const url = BASE + prodSlug(p);
-    const desc = `${p.name} is a Deliplus ${cat.label.toLowerCase()} product — authentic Spanish cosmetics. ${p.format ? `Format: ${p.format}. ` : ''}Buy online in the UK for ${gbp(p.retailPrice)} with UK delivery (2–4 business days) and worldwide shipping.`;
+    const desc = p.description.length <= 310 ? p.description : (p.description.slice(0, 307).replace(/[,.;\s]+$/, '') + '…');
     const related = byCat(p.category).filter(x => x.id !== p.id).slice(0, 4);
     const body = `<h1>${esc(p.name)}</h1>
 <p class="meta">SKU: ${esc(p.sku)} · Category: <a href="/category/${p.category}/">${esc(cat.label)}</a></p>
 <p><span class="badge">In stock</span> <span class="price" style="font-size:1.5rem">${gbp(p.retailPrice)}</span> <span class="meta">GBP · includes UK shipping options at checkout</span></p>
 <img src="${esc(p.image)}" alt="${esc(p.name)} — authentic Deliplus product" style="max-width:320px;width:100%;border-radius:1rem;border:1px solid #e5e7eb">
 <h2>About this product</h2>
-<p>${esc(p.name)} is part of the Deliplus range of authentic Spanish cosmetics and personal care. ${p.format ? `Supplied format: ${esc(p.format)}.` : ''} It is sourced from Spain and sold in the UK by Deliplus UK, an independent retailer.</p>
+<p>${esc(p.description)}</p>
+${p.usage ? `<h2>How to use</h2><p>${esc(p.usage)}</p>` : ''}
+${p.extraInfo && p.extraInfo.length ? `<h2>Good to know</h2><ul>${p.extraInfo.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+<h2>Specifications</h2>
+<table style="max-width:32rem">${[
+  ['Brand', 'Deliplus'],
+  ['Official name (Spain)', p.officialName],
+  ['Category', cat.label + (p.subcat ? ' — ' + p.subcat : '')],
+  ['Format / size', p.format],
+  ['Packaging', p.packaging],
+  ['Price', gbp(p.retailPrice)],
+  ['SKU', p.sku],
+  ['Origin', 'Sourced from Spain'],
+  ['Stock', p.inStock ? 'In stock' : 'Out of stock']
+].filter(r => r[1]).map(r => `<tr><td style="padding:.4rem .8rem;border-bottom:1px solid #eef2f7;color:#6b7280">${esc(r[0])}</td><td style="padding:.4rem .8rem;border-bottom:1px solid #eef2f7"><strong>${esc(r[1])}</strong></td></tr>`).join('')}</table>
+<h2>Common questions</h2>
+<dl style="max-width:40rem">
+<dt style="font-weight:700;margin-top:.7rem">What is ${esc(p.name)}?</dt><dd style="color:#4b5563">It is a Deliplus ${esc(cat.label.toLowerCase())} product${p.subcat ? ` (${esc(p.subcat)})` : ''}, part of the Spanish Deliplus cosmetics range, sold in the UK by Deliplus UK.</dd>
+<dt style="font-weight:700;margin-top:.7rem">How much does it cost?</dt><dd style="color:#4b5563">${gbp(p.retailPrice)} in GBP. UK standard delivery is £6.95 (2–4 business days); worldwide shipping is available at checkout.</dd>
+${p.format ? `<dt style="font-weight:700;margin-top:.7rem">What size is it?</dt><dd style="color:#4b5563">Supplied format: ${esc(p.format)}${p.packaging ? `, ${esc(p.packaging.toLowerCase())} packaging` : ''}.</dd>` : ''}
+${p.usage ? `<dt style="font-weight:700;margin-top:.7rem">How do I use it?</dt><dd style="color:#4b5563">${esc(p.usage)}</dd>` : ''}
+</dl>
 ${INDEPENDENT}
 <p><a class="btn" style="display:inline-block;background:#047857;padding:.8rem 1.5rem;font-size:.9rem" href="/#add=${p.id}">Add to basket &amp; checkout</a></p>
 <p class="meta">You will be taken to the main store page with this item added to your basket. Checkout is handled securely by Stripe in GBP.</p>
