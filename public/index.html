@@ -290,6 +290,7 @@
         function renderProducts() {
             document.getElementById('product-grid').innerHTML = products.map(cardHtml).join('');
             applyFilters();
+            renderWishlistPanel(); /* catalog just arrived — fill wishlist panel with real items */
         }
 
         function changeCardQty(id, delta) {
