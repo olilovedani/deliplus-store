@@ -177,9 +177,9 @@
         let searchTerm = '';
 
         try { wishlist = new Set(JSON.parse(localStorage.getItem('dp-wishlist') || '[]')); } catch (e) {}
-        updateCartUI();
 
         const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });
+        updateCartUI(); /* render restored basket (after gbp is defined) */
 
         const CATEGORIES = [
             { id: 'all',    name: 'All products' },
