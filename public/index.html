@@ -189,6 +189,7 @@
 
         const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });
         updateCartUI(); /* render restored basket (after gbp is defined) */
+        renderWishlistPanel(); /* wishlist panel content ready even before first open */
 
         const CATEGORIES = [
             { id: 'all',    name: 'All products' },
