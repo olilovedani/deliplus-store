@@ -22,7 +22,7 @@ module.exports = function seo(app, products, publicDir) {
 <p style="font-weight:700;margin:0 0 .8rem;color:#0f172a">Countries we deliver to:</p>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:.45rem 1.5rem;font-size:.92rem;color:#1f2937"><span style="display:flex;align-items:center"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" style="vertical-align:-2px;margin-right:.35rem" aria-hidden="true"><circle cx="10" cy="10" r="8.5" stroke="#047857" stroke-width="1.5"/><path d="M6.2 10.4l2.4 2.4 5.2-5.4" stroke="#047857" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>United Kingdom</span><span style="display:flex;align-items:center"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" style="vertical-align:-2px;margin-right:.35rem" aria-hidden="true"><circle cx="10" cy="10" r="8.5" stroke="#047857" stroke-width="1.5"/><path d="M6.2 10.4l2.4 2.4 5.2-5.4" stroke="#047857" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Ireland</span><span style="display:flex;align-items:center"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" style="vertical-align:-2px;margin-right:.35rem" aria-hidden="true"><circle cx="10" cy="10" r="8.5" stroke="#047857" stroke-width="1.5"/><path d="M6.2 10.4l2.4 2.4 5.2-5.4" stroke="#047857" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Netherlands</span><span style="display:flex;align-items:center"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" style="vertical-align:-2px;margin-right:.35rem" aria-hidden="true"><circle cx="10" cy="10" r="8.5" stroke="#047857" stroke-width="1.5"/><path d="M6.2 10.4l2.4 2.4 5.2-5.4" stroke="#047857" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Germany</span><span style="display:flex;align-items:center"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" style="vertical-align:-2px;margin-right:.35rem" aria-hidden="true"><circle cx="10" cy="10" r="8.5" stroke="#047857" stroke-width="1.5"/><path d="M6.2 10.4l2.4 2.4 5.2-5.4" stroke="#047857" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>France</span><span style="display:flex;align-items:center"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" style="vertical-align:-2px;margin-right:.35rem" aria-hidden="true"><circle cx="10" cy="10" r="8.5" stroke="#047857" stroke-width="1.5"/><path d="M6.2 10.4l2.4 2.4 5.2-5.4" stroke="#047857" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Austria</span><span style="display:flex;align-items:center"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" style="vertical-align:-2px;margin-right:.35rem" aria-hidden="true"><circle cx="10" cy="10" r="8.5" stroke="#047857" stroke-width="1.5"/><path d="M6.2 10.4l2.4 2.4 5.2-5.4" stroke="#047857" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Greece</span><span style="display:flex;align-items:center"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" style="vertical-align:-2px;margin-right:.35rem" aria-hidden="true"><circle cx="10" cy="10" r="8.5" stroke="#047857" stroke-width="1.5"/><path d="M6.2 10.4l2.4 2.4 5.2-5.4" stroke="#047857" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Italy</span><span style="display:flex;align-items:center"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" style="vertical-align:-2px;margin-right:.35rem" aria-hidden="true"><circle cx="10" cy="10" r="8.5" stroke="#047857" stroke-width="1.5"/><path d="M6.2 10.4l2.4 2.4 5.2-5.4" stroke="#047857" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Poland</span><span style="display:flex;align-items:center"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" style="vertical-align:-2px;margin-right:.35rem" aria-hidden="true"><circle cx="10" cy="10" r="8.5" stroke="#047857" stroke-width="1.5"/><path d="M6.2 10.4l2.4 2.4 5.2-5.4" stroke="#047857" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Lithuania</span><span style="display:flex;align-items:center"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" style="vertical-align:-2px;margin-right:.35rem" aria-hidden="true"><circle cx="10" cy="10" r="8.5" stroke="#047857" stroke-width="1.5"/><path d="M6.2 10.4l2.4 2.4 5.2-5.4" stroke="#047857" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Latvia</span><span style="display:flex;align-items:center"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" style="vertical-align:-2px;margin-right:.35rem" aria-hidden="true"><circle cx="10" cy="10" r="8.5" stroke="#047857" stroke-width="1.5"/><path d="M6.2 10.4l2.4 2.4 5.2-5.4" stroke="#047857" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Estonia</span><span style="display:flex;align-items:center"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" style="vertical-align:-2px;margin-right:.35rem" aria-hidden="true"><circle cx="10" cy="10" r="8.5" stroke="#047857" stroke-width="1.5"/><path d="M6.2 10.4l2.4 2.4 5.2-5.4" stroke="#047857" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Finland</span><span style="display:flex;align-items:center"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" style="vertical-align:-2px;margin-right:.35rem" aria-hidden="true"><circle cx="10" cy="10" r="8.5" stroke="#047857" stroke-width="1.5"/><path d="M6.2 10.4l2.4 2.4 5.2-5.4" stroke="#047857" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Sweden</span><span style="display:flex;align-items:center"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" style="vertical-align:-2px;margin-right:.35rem" aria-hidden="true"><circle cx="10" cy="10" r="8.5" stroke="#047857" stroke-width="1.5"/><path d="M6.2 10.4l2.4 2.4 5.2-5.4" stroke="#047857" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Norway</span></div>
 <hr style="border:none;border-top:1px solid #e5e7eb;margin:1.3rem 0 .8rem">
-<p style="color:#6b7280;font-size:.8rem;margin:0">Delivery times and shipping costs depend on the destination country. UK standard delivery £3.95 (2–4 business days); Europe £6.95 (5–8 business days).</p>
+<p style="color:#6b7280;font-size:.8rem;margin:0">Delivery times and shipping costs depend on the destination country. UK standard delivery £6.95 (2–4 business days); Europe £9.95 (5–8 business days).</p>
 </div></div>`;
     const GSC_META = '<meta name="google-site-verification" content="n3xo-KFtVWLxO5bVSpMyVCMDBlzfo9fSBEsbMzZZTi0" />';
   const AW = process.env.GOOGLE_ADS_ID || '';
@@ -44,12 +44,12 @@ module.exports = function seo(app, products, publicDir) {
   };
 
   /* Merchant listing structured data — values mirror the live Shipping & Returns pages
-     (UK £3.95 2–4bd, Europe £6.95 5–8bd, Worldwide £12.95 8–15bd; 14-day return window;
+     (UK £6.95 2–4bd, Europe £9.95 5–8bd, Worldwide £15.95 8–15bd; 14-day return window;
      change-of-mind return postage paid by the customer). Handling time 2–3 business
      days — confirmed by the owner (dispatch from Spain). */
   const RETURN_POLICY = { '@type': 'MerchantReturnPolicy', applicableCountry: 'GB', returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow', merchantReturnDays: 14, returnMethod: 'https://schema.org/ReturnByMail', returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility' };
   const shipZone = (cc, rate, tmin, tmax) => ({ '@type': 'OfferShippingDetails', shippingRate: { '@type': 'MonetaryAmount', value: rate, currency: 'GBP' }, shippingDestination: { '@type': 'DefinedRegion', addressCountry: cc }, deliveryTime: { '@type': 'DeliveryTimeSpecification', handlingTime: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 3, unitCode: 'DAY' }, transitTime: { '@type': 'QuantitativeValue', minValue: tmin, maxValue: tmax, unitCode: 'DAY' } } });
-  const SHIPPING_DETAILS = [shipZone('GB', 3.95, 2, 4), shipZone('GB', 6.95, 5, 8), shipZone('GB', 12.95, 8, 15)];
+  const SHIPPING_DETAILS = [shipZone('GB', 6.95, 2, 4), shipZone('GB', 9.95, 5, 8), shipZone('GB', 15.95, 8, 15)];
   const byCat = cat => products.filter(p => p.category === cat && p.inStock);
   const featured = products.filter(p => p.inStock).slice(0, 8);
 
@@ -148,7 +148,7 @@ async function submitReview(ev, id) {
     const feat = featured.map(productCard).join('');
     const faq = [
       ['What is Deliplus?', 'Deliplus is a popular Spanish beauty brand covering make-up, skincare, body care and hair care. Deliplus UK is an independent online retailer selling authentic Deliplus products sourced from Spain.'],
-      ['Do you deliver across the UK?', 'Yes. We deliver to England, Scotland, Wales and Northern Ireland. UK standard delivery is £3.95 and takes 2\u20134 business days. We also ship to Europe and worldwide.'],
+      ['Do you deliver across the UK?', 'Yes. We deliver to England, Scotland, Wales and Northern Ireland. UK standard delivery is £6.95 and takes 2\u20134 business days. We also ship to Europe and worldwide.'],
       ['What currency are prices in?', 'All prices are in British Pounds (GBP). Payments are processed securely through Stripe.'],
       ['Where do the products come from?', 'All products are sourced from Spain and shipped to your delivery address. We do not manufacture the products; they are sourced from Spain.']
     ];
@@ -171,7 +171,7 @@ async function submitReview(ev, id) {
     </div>
   </div>`).join('')}</div>
 <h2 class="text-lg font-black mt-10 mb-3">Why order from Deliplus UK</h2>
-<ul class="list-disc pl-5 text-sm text-gray-600 space-y-1"><li>Authentic Deliplus products sourced directly from Spain</li><li>UK-wide delivery to England, Scotland, Wales and Northern Ireland (2–4 business days, £3.95)</li><li>Worldwide shipping to Europe, the Americas, Asia and Oceania</li><li>Secure card payments in GBP via Stripe Checkout</li><li>Clear prices in British Pounds — no surprise currency conversion at checkout</li></ul>
+<ul class="list-disc pl-5 text-sm text-gray-600 space-y-1"><li>Authentic Deliplus products sourced directly from Spain</li><li>UK-wide delivery to England, Scotland, Wales and Northern Ireland (2–4 business days, £6.95)</li><li>Worldwide shipping to Europe, the Americas, Asia and Oceania</li><li>Secure card payments in GBP via Stripe Checkout</li><li>Clear prices in British Pounds — no surprise currency conversion at checkout</li></ul>
 <h2 class="text-lg font-black mt-8 mb-2">About Deliplus</h2>
 <p class="text-sm text-gray-600 max-w-3xl">Deliplus is a popular Spanish cosmetics and personal-care brand. The range covers make-up, facial care, body care and hair care at accessible prices, and has a strong following in Spain and beyond. Deliplus UK imports and resells these products so UK customers can order without travelling to Spain.</p>
 <p class="text-xs italic text-gray-500 mt-2">Deliplus UK is an independent retailer of authentic Spanish cosmetics. Products are sourced from Spain.</p>
@@ -208,12 +208,12 @@ async function submitReview(ev, id) {
     app.get(`/category/${slug}/`, (req, res) => {
       const list = byCat(slug);
       const url = `${BASE}/category/${slug}/`;
-      const body = `<h1>${esc(c.h1)}</h1><p>${esc(c.intro)}</p><p class="meta">${list.length} products · Prices in GBP · UK standard delivery £3.95 (2–4 business days)</p>
+      const body = `<h1>${esc(c.h1)}</h1><p>${esc(c.intro)}</p><p class="meta">${list.length} products · Prices in GBP · UK standard delivery £6.95 (2–4 business days)</p>
 <h2>Products</h2><div class="grid">${list.map(productCard).join('')}</div>
 <h2>Other categories</h2><ul class="catlist">${Object.entries(CATS).filter(([s]) => s !== slug).map(([s, o]) => `<li><a href="/category/${s}/">${o.label}</a></li>`).join('')}</ul>`;
       const { status, html } = layout({
         title: `Buy Deliplus ${c.label} in the UK | Spanish Cosmetics — Deliplus UK`,
-        desc: `Shop authentic Deliplus ${c.label.toLowerCase()} products from Spain at Deliplus UK. ${list.length} products, prices in GBP, UK delivery £3.95 (2–4 days) and worldwide shipping.`,
+        desc: `Shop authentic Deliplus ${c.label.toLowerCase()} products from Spain at Deliplus UK. ${list.length} products, prices in GBP, UK delivery £6.95 (2–4 days) and worldwide shipping.`,
         canonical: url, body,
         jsonLd: [
           { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
@@ -262,7 +262,7 @@ ${INDEPENDENT}
 <p><a class="btn" style="display:inline-block;background:#047857;padding:.8rem 1.5rem;font-size:.9rem" href="/#add=${p.id}">Add to basket &amp; checkout</a></p>
 <p class="meta">You will be taken to the main store page with this item added to your basket. Checkout is handled securely by Stripe in GBP.</p>
 <h2>Delivery &amp; returns</h2>
-<p>UK standard delivery £3.95 (2–4 business days). Europe £6.95 (5–8 business days). Worldwide £12.95 (8–15 business days). See <a href="/shipping-to-uk/">shipping details</a> and the <a href="/returns-refunds/">returns policy</a>.</p>
+<p>UK standard delivery £6.95 (2–4 business days). Europe £9.95 (5–8 business days). Worldwide £15.95 (8–15 business days). See <a href="/shipping-to-uk/">shipping details</a> and the <a href="/returns-refunds/">returns policy</a>.</p>
 <h2>Seller information</h2>
 <p><strong>SLU Deliplus UK</strong> · 85 Great Portland St, Harley St, London W1W 7LT, United Kingdom · <a href="mailto:client@deliplus.uk">client@deliplus.uk</a> · <a href="/about-deliplus/">About us</a></p>
 <h2>Reviews</h2>
@@ -325,7 +325,7 @@ ${related.length ? `<h2>Related products</h2><div class="grid">${related.map(pro
     <g:shipping>
       <g:country>GB</g:country>
       <g:service>UK Standard Delivery</g:service>
-      <g:price>3.95 GBP</g:price>
+      <g:price>6.95 GBP</g:price>
     </g:shipping>
   </item>`).join('\n');
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -349,11 +349,11 @@ ${items}
 <h2>Why is Deliplus popular?</h2>
 <p>Two reasons come up again and again: price and practicality. Most Deliplus products cost a fraction of high-street equivalents — in our store, prices currently start at £2.00 — and the formulas are straightforward everyday products rather than trend-led launches.</p>
 <h2>Can you buy Deliplus in the UK?</h2>
-<p>Deliplus products are not widely stocked in UK shops, so the realistic options are travelling to Spain or ordering from an independent UK retailer. <a href="/">Deliplus UK</a> stocks ${products.length} Deliplus lines with UK delivery at £3.95 (2–4 business days). <em>Deliplus UK is an independent retailer of authentic Spanish cosmetics.</em></p>` },
+<p>Deliplus products are not widely stocked in UK shops, so the realistic options are travelling to Spain or ordering from an independent UK retailer. <a href="/">Deliplus UK</a> stocks ${products.length} Deliplus lines with UK delivery at £6.95 (2–4 business days). <em>Deliplus UK is an independent retailer of authentic Spanish cosmetics.</em></p>` },
     { slug: 'where-to-buy-deliplus-cosmetics-in-the-uk', title: 'Where to Buy Deliplus Cosmetics in the UK (2026 Guide)',
       body: `<p>Deliplus products have no official UK distribution, so British shoppers have historically had two routes: buy on holiday in Spain, or ask friends to bring products back. There is now a third option: ordering online from UK-based independent retailers.</p>
 <h2>Option 1: order online in the UK</h2>
-<p>Independent retailers such as <a href="/">Deliplus UK</a> import authentic Deliplus lines and sell them in GBP with UK delivery. Our catalogue currently covers ${products.length} products, from the £2.63 travel bottle to the £27.50 Face Beauty gift set, with UK standard delivery at £3.95 (2–4 business days) and worldwide options.</p>
+<p>Independent retailers such as <a href="/">Deliplus UK</a> import authentic Deliplus lines and sell them in GBP with UK delivery. Our catalogue currently covers ${products.length} products, from the £2.63 travel bottle to the £27.50 Face Beauty gift set, with UK standard delivery at £6.95 (2–4 business days) and worldwide options.</p>
 <h2>Option 2: buy in Spain</h2>
 <p>If you are visiting Spain, Deliplus is widely stocked there. Note that prices are in euros and luggage space limits how much you can bring back.</p>
 <h2>What to check before ordering</h2>
@@ -364,7 +364,7 @@ ${items}
 <h2>1. Buy from retailers who state their sourcing</h2>
 <p>Look for a clear statement that products are sourced from Spain, and a real company behind the site. Our own <a href="/about-deliplus/">about page</a> explains exactly what Deliplus UK is and is not.</p>
 <h2>2. Check the price in GBP — including delivery</h2>
-<p>A low headline price can be undone by delivery costs. Our prices are shown in GBP (for example, the Deliplus Facial Serum is £15.00) and UK standard delivery is a flat £3.95 for 2–4 business days, shown before checkout.</p>
+<p>A low headline price can be undone by delivery costs. Our prices are shown in GBP (for example, the Deliplus Facial Serum is £15.00) and UK standard delivery is a flat £6.95 for 2–4 business days, shown before checkout.</p>
 <h2>3. Understand the product range</h2>
 <p>Spanish supermarket own-brands such as Deliplus cover the full routine: cleansing wipes and pads, face mists and masks, foundations and mascaras, body lotions and butters, and hair shampoos, conditioners and masks. Start with a category page such as <a href="/category/hair/">hair care</a> or <a href="/category/face/">facial care</a> and read the product pages for formats and sizes.</p>
 <h2>4. Know your consumer rights</h2>
@@ -449,9 +449,9 @@ ${items}
 <h2>Business information</h2>${OWNER}` },
     'shipping-to-uk': { title: 'Shipping to the UK | Delivery Costs & Times — Deliplus UK',
       body: `<h1>Shipping to the UK</h1>
-<h2>UK delivery (England, Scotland, Wales, Northern Ireland)</h2><p><strong>£3.95 — 2–4 business days.</strong> Available on all orders, shown as an option at Stripe checkout.</p>
-<h2>Europe</h2><p><strong>£6.95 — 5–8 business days.</strong></p>
-<h2>Worldwide</h2><p><strong>£12.95 — 8–15 business days.</strong></p>
+<h2>UK delivery (England, Scotland, Wales, Northern Ireland)</h2><p><strong>£6.95 — 2–4 business days.</strong> Available on all orders, shown as an option at Stripe checkout.</p>
+<h2>Europe</h2><p><strong>£9.95 — 5–8 business days.</strong></p>
+<h2>Worldwide</h2><p><strong>£15.95 — 8–15 business days.</strong></p>
 <h2>How delivery works</h2><p>Delivery options and costs are selected at checkout, after you enter your delivery address. All prices on the site are in GBP; payment is taken in GBP by Stripe.</p>` },
     'returns-refunds': { title: 'Returns & Refunds Policy | Deliplus UK',
       body: `<h1>Returns &amp; Refunds Policy</h1>
@@ -504,7 +504,7 @@ async function submitContact(ev) {
     'faq': { title: 'FAQ | Deliplus UK — Ordering, Delivery and Products',
       body: `<h1>Frequently asked questions</h1>
 <dl><dt>What is Deliplus?</dt><dd>Deliplus is a popular Spanish beauty brand covering make-up, skincare, body care and hair care. Deliplus UK is an independent online retailer selling authentic Deliplus products sourced from Spain.</dd>
-<dt>Do you deliver across the UK?</dt><dd>Yes — England, Scotland, Wales and Northern Ireland. UK standard delivery is £3.95 (2–4 business days). We also deliver to Europe (£6.95) and worldwide (£12.95).</dd>
+<dt>Do you deliver across the UK?</dt><dd>Yes — England, Scotland, Wales and Northern Ireland. UK standard delivery is £6.95 (2–4 business days). We also deliver to Europe (£9.95) and worldwide (£15.95).</dd>
 <dt>What currency are prices in?</dt><dd>All prices are in GBP and payment is processed securely through Stripe.</dd>
 <dt>Are you an official Deliplus store?</dt><dd>Deliplus UK is an independent retailer of authentic Deliplus products sourced from Spain.</dd>
 <dt>How do I return an item?</dt><dd>See our <a href="/returns-refunds/">returns policy</a> — UK distance-selling rules give you a 14-day right to cancel most orders.</dd><dt>How can I contact customer service?</dt><dd>Email <a href="mailto:client@deliplus.uk">client@deliplus.uk</a> or use the form on our <a href="/contact/">contact page</a> — we reply within 2 business days.</dd></dl>` },

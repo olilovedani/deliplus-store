@@ -34,7 +34,7 @@ const SHIPPING_OPTIONS = [
   {
     shipping_rate_data: {
       type: 'fixed_amount',
-      fixed_amount: { amount: 395, currency: CURRENCY },
+      fixed_amount: { amount: 695, currency: CURRENCY },
       display_name: 'UK Standard Delivery (2–4 business days)',
       delivery_estimate: { minimum: { unit: 'business_day', value: 2 }, maximum: { unit: 'business_day', value: 4 } }
     }
@@ -42,7 +42,7 @@ const SHIPPING_OPTIONS = [
   {
     shipping_rate_data: {
       type: 'fixed_amount',
-      fixed_amount: { amount: 695, currency: CURRENCY },
+      fixed_amount: { amount: 995, currency: CURRENCY },
       display_name: 'Europe Delivery (5–8 business days)',
       delivery_estimate: { minimum: { unit: 'business_day', value: 5 }, maximum: { unit: 'business_day', value: 8 } }
     }
@@ -50,7 +50,7 @@ const SHIPPING_OPTIONS = [
   {
     shipping_rate_data: {
       type: 'fixed_amount',
-      fixed_amount: { amount: 1295, currency: CURRENCY },
+      fixed_amount: { amount: 1595, currency: CURRENCY },
       display_name: 'Worldwide Delivery (8–15 business days)',
       delivery_estimate: { minimum: { unit: 'business_day', value: 8 }, maximum: { unit: 'business_day', value: 15 } }
     }
