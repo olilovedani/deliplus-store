@@ -37,8 +37,9 @@
                 if (!r.ok) return;
                 order = await r.json();
             } catch (e) { return; }
-            if (!order || order.recorded_once === false || sessionStorage.getItem(DEDUPE_KEY) === sid) return; // duplicate — skip
-            sessionStorage.setItem(DEDUPE_KEY, sid);
+            if (!order || sessionStorage.getItem(DEDUPE_KEY) === sid) return; // duplicate — skip (same tab)
+            /* The server latch no longer gates firing — a read must not burn it.
+             * Fire the conversion, THEN persist the guard and confirm to the server. */
 
             if ((cfg.ga4 || cfg.ads) && !window.gtag) {
                 const sc = document.createElement('script');
@@ -56,6 +57,8 @@
             const items = (order.items || []).map(i => ({ item_id: String(i.item_id), item_name: i.item_name, price: i.price, quantity: i.quantity }));
             if (cfg.ga4) window.gtag('event', 'purchase', { transaction_id: order.transaction_id, value: value, currency: currency, items: items });
             if (cfg.ads && cfg.ads_label) window.gtag('event', 'conversion', { send_to: cfg.ads + '/' + cfg.ads_label, value: value, currency: currency, transaction_id: order.transaction_id });
+            sessionStorage.setItem(DEDUPE_KEY, sid);
+            fetch('/api/conversion-confirm/' + encodeURIComponent(sid), { method: 'POST' }).catch(function () {});
         })();
     </script>
 <script>try{localStorage.removeItem("dp-cart");}catch(e){}</script></body>

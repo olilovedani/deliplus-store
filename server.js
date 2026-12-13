@@ -502,26 +502,34 @@ app.get('/api/checkout-session/:id', async (req, res) => {
     const sid = req.params.id;
     if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(sid)) return res.status(400).json({ error: 'Invalid session id' });
     if (MOCK_STRIPE) {
-      const first = !REPORTED_SESSIONS.has(sid);
-      REPORTED_SESSIONS.add(sid);
+      const first = !REPORTED_SESSIONS.has(sid); /* latch consumed only by /api/conversion-confirm */
       return res.json({ transaction_id: sid, value: 11.88, currency: 'gbp', recorded_once: first,
         items: [{ item_id: '1', item_name: 'Mock product (MOCK_STRIPE)', price: 11.88, quantity: 1 }] });
     }
     const s = await stripe.checkout.sessions.retrieve(sid);
     if (s.payment_status !== 'paid') return res.status(404).json({ error: 'Session not paid' });
-    const first = !REPORTED_SESSIONS.has(s.id);
-    REPORTED_SESSIONS.add(s.id);
+    const first = !REPORTED_SESSIONS.has(s.id); /* latch consumed only by /api/conversion-confirm */
     const li = await stripe.checkout.sessions.listLineItems(sid, { limit: 50 });
     res.json({
       transaction_id: s.id,
       value: +(s.amount_total / 100).toFixed(2),   // order total incl. shipping, in GBP
       currency: s.currency,
       recorded_once: first,
-      items: li.data.map(l => ({ item_id: String(l.price.product || l.description || ''), item_name: l.description || '', price: +(l.amount_unit_amount !== undefined ? l.amount_unit_amount / 100 : 0), quantity: l.quantity }))
+      items: li.data.map(l => ({ item_id: String((l.price && l.price.product) || l.description || ''), item_name: l.description || '', price: +(((l.price && l.price.unit_amount != null) ? l.price.unit_amount : (l.quantity ? l.amount_total / l.quantity : l.amount_total)) / 100).toFixed(2), quantity: l.quantity }))
     });
   } catch (err) {
     res.status(404).json({ error: 'Session not found' });
   }
+});
+
+/* Conversion latch is consumed ONLY here — after the client has actually sent
+ * the gtag conversion. A plain read of /api/checkout-session must not burn it,
+ * otherwise any interruption between fetch and gtag send loses the conversion. */
+app.post('/api/conversion-confirm/:id', (req, res) => {
+  const sid = String(req.params.id || '');
+  if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(sid)) return res.status(400).json({ error: 'Invalid session id' });
+  REPORTED_SESSIONS.add(sid);
+  res.json({ ok: true });
 });
 
 app.post('/create-checkout-session', async (req, res) => {
