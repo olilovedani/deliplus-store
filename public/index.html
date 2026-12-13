@@ -452,6 +452,11 @@
                         <div>
                             <h4 class="text-xs font-semibold text-gray-800 w-36 truncate">${item.name}</h4>
                             <p class="text-xs text-gray-500">${gbp.format(item.price)} × ${item.qty} = <span class="font-bold text-[#007A48]">${gbp.format(itemTotal)}</span></p>
+                            <div class="flex items-center gap-2 mt-1.5" onclick="event.stopPropagation()">
+                                <button onclick="setCartQty(${item.id}, -1)" aria-label="Decrease quantity" class="w-7 h-7 flex items-center justify-center rounded-full border border-gray-300 text-gray-600 hover:border-[#007A48] hover:text-[#007A48] active:scale-95 transition font-bold leading-none">&minus;</button>
+                                <span class="text-xs font-bold text-gray-800 w-4 text-center">${item.qty}</span>
+                                <button onclick="setCartQty(${item.id}, 1)" aria-label="Increase quantity" class="w-7 h-7 flex items-center justify-center rounded-full border border-gray-300 text-gray-600 hover:border-[#007A48] hover:text-[#007A48] active:scale-95 transition font-bold leading-none">+</button>
+                            </div>
                         </div>
                     </div>
                     <button onclick="removeFromCart(${item.id})" class="text-gray-400 hover:text-red-500 text-lg font-bold p-1">&times;</button>`;
@@ -461,6 +466,14 @@
         }
 
         function removeFromCart(id) { cart = cart.filter(item => item.id !== id); updateCartUI(); saveCart(); }
+
+        function setCartQty(id, delta) {
+            const item = cart.find(i => i.id === id);
+            if (!item) return;
+            item.qty += delta;
+            if (item.qty <= 0) { cart = cart.filter(i => i.id !== id); }
+            updateCartUI(); saveCart();
+        }
         function showToast(msg) {
             let t = document.getElementById('add-toast');
             if (!t) {
