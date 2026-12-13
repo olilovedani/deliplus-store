@@ -894,6 +894,42 @@ app.post('/admin/api/set-status', express.json(), (req, res) => {
   } catch (e) { res.status(500).json({ error: 'Не удалось сохранить' }); }
 });
 
+/* ---- Lightweight event counter (no PII) ----
+ * Counts add_to_cart / wishlist_add per day. Stored in data/events.json.
+ */
+const EVENT_TYPES = new Set(['add_to_cart', 'wishlist_add']);
+const fsEv = require('fs');
+const EVENTS_FILE = path.join(__dirname, 'data', 'events.json');
+function readEvents() {
+  try { return JSON.parse(fsEv.readFileSync(EVENTS_FILE, 'utf8')); } catch (e) { return {}; }
+}
+function writeEvents(d) {
+  try { fsEv.writeFileSync(EVENTS_FILE, JSON.stringify(d)); } catch (e) {}
+}
+app.post('/api/event', express.json(), (req, res) => {
+  const { type, pid } = req.body || {};
+  if (!EVENT_TYPES.has(type)) return res.status(400).json({ ok: false });
+  const day = new Date().toISOString().slice(0, 10);
+  const d = readEvents();
+  if (!d[day]) d[day] = {};
+  d[day][type] = (d[day][type] || 0) + 1;
+  const key = 'pid_' + String(parseInt(pid, 10) || 0);
+  d[day][key] = (d[day][key] || 0) + 1;
+  /* keep only last 90 days */
+  const days = Object.keys(d).sort();
+  while (days.length > 90) delete d[days.shift()];
+  writeEvents(d);
+  res.json({ ok: true });
+});
+app.get('/api/event-stats', (req, res) => {
+  const d = readEvents();
+  const totals = { add_to_cart: 0, wishlist_add: 0 };
+  for (const day of Object.keys(d)) {
+    for (const t of ['add_to_cart', 'wishlist_add']) totals[t] += d[day][t] || 0;
+  }
+  res.json({ totals, byDay: d });
+});
+/* ---- end event counter ---- */
 app.use((req, res) => res.status(404).sendFile(path.join(__dirname, 'public', '404.html')));
 app.listen(PORT, () => {
   console.log(`Deliplus UK store server running on port ${PORT}${MOCK_STRIPE ? ' (MOCK STRIPE MODE)' : ''}`);

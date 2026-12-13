@@ -352,6 +352,8 @@
         }
 
         function toggleWishlist(id, btn) {
+            const adding = !wishlist.has(id);
+            if (adding) trackEvent('wishlist_add', id);
             if (wishlist.has(id)) wishlist.delete(id); else wishlist.add(id);
             updateWishlist();
         }
@@ -411,6 +413,15 @@
             });
         });
 
+
+        /* Fire-and-forget event beacon (no PII, failures swallowed) */
+        function trackEvent(type, pid) {
+            try {
+                const payload = JSON.stringify({ type: type, pid: pid });
+                if (navigator.sendBeacon && navigator.sendBeacon('/api/event', new Blob([payload], { type: 'application/json' }))) return;
+                fetch('/api/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(function () {});
+            } catch (e) {}
+        }
         function addToCart(id) {
             const product = products.find(p => p.id === id);
             if (!product) return;
@@ -424,6 +435,7 @@
             showToast('Added to basket \u2713');
             const badge = document.getElementById('cart-count');
             if (badge) { badge.style.transition = 'transform .2s'; badge.style.transform = 'scale(1.5)'; setTimeout(function () { badge.style.transform = 'scale(1)'; }, 250); }
+            trackEvent('add_to_cart', product.id);
             /* GA4 ecommerce event: add_to_cart (secondary conversion) */
             if (window.gtag) gtag('event', 'add_to_cart', { currency: 'GBP', value: +(product.price * qtyToAdd).toFixed(2), items: [{ item_id: String(product.id), item_name: product.name, price: product.price, quantity: qtyToAdd }] });
         }
