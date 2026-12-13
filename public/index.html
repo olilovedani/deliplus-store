@@ -616,8 +616,7 @@
                     el.style.display = 'flex';
                     setTimeout(function () { el.style.display = 'none'; }, 7000);
                 }
-                show();
-                setInterval(show, 30000);
+                setTimeout(function () { show(); setInterval(show, 30000); }, 30000);
             })();
             function toggleMobileMenu() {
                 const m = document.getElementById('mobile-menu');
