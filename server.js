@@ -668,7 +668,7 @@ th,td{text-align:left;padding:.5rem;border-bottom:1px solid #eef2f7;vertical-ali
 <div id="panel-view" style="display:none">
 <div class="row" style="justify-content:space-between"><h1>Заказы</h1>
 <button id="logout" onclick="logout()">Выйти</button></div>
-<div class="row" style="margin:.8rem 0"><button id="tab-orders" onclick="showTab('orders')">Заказы</button><button id="tab-business" onclick="showTab('business')" style="background:#e2e8f0;color:#1f2937">Бизнес</button></div>
+<div class="row" style="margin:.8rem 0"><button id="tab-orders" onclick="showTab('orders')">Заказы</button><button id="tab-business" onclick="showTab('business')" style="background:#e2e8f0;color:#1f2937">Бизнес</button><button id="tab-stats" onclick="showTab('stats')" style="background:#e2e8f0;color:#1f2937">Статистика</button></div>
 <div id="view-orders"><input id="q" placeholder="Поиск: номер заказа (cs_…) или e-mail" oninput="render()">
 <div id="orders"></div>
 <p class="muted">Статусы: «Подтверждён — готовится к отправке» клиент видит как <em>Order confirmed — preparing for dispatch</em>; «Отправлен» — как <em>Shipped — on its way to you</em>.</p>
@@ -689,8 +689,14 @@ th,td{text-align:left;padding:.5rem;border-bottom:1px solid #eef2f7;vertical-ali
 <p class="muted">Выручка включает доставку, оплаченную покупателем. Прибыль = выручка − закупка − доставка (ваша, перевозчику) − комиссия Stripe. Заказы с неизвестными затратами помечены ⚠ и не входят в «точную» прибыль.</p>
 </div>
 </div>
+<div id="view-stats" style="display:none">
+<h2 style="color:#047857;font-size:1.1rem">Статистика событий</h2>
+<div class="row" id="stat-cards" style="margin:.8rem 0"></div>
+<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><strong>По дням</strong><button onclick="loadStats()">Обновить</button></div><div style="overflow-x:auto"><table id="stat-table"></table></div>
+<p class="muted">Часовой пояс — UTC (дата события = дата по серверу). Счётчик работает с 13 декабря 2026: считаются клики «Add to basket» и добавления в вишлист; снятие сердечка не считается. Клик по товару общий для обоих типов — у товара с 2 кликами один из них может быть вишлистом.</p>
+</div>
 </div></div>
-<script src="/admin.js?v=7" defer></script></body></html>`);
+<script src="/admin.js?v=8" defer></script></body></html>`);
 });
 
 app.post('/admin/api/login', express.json(), (req, res) => {
@@ -870,6 +876,20 @@ app.post('/admin/api/set-cost', express.json(), (req, res) => {
     require('fs').writeFileSync(file, JSON.stringify(data, null, 1));
     res.json({ ok: true, costGbp: p.costGbp });
   } catch (e) { res.status(500).json({ error: 'Не удалось сохранить' }); }
+});
+
+app.get('/admin/api/event-stats', (req, res) => {
+  if (!adminAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
+  const d = readEvents();
+  const totals = { add_to_cart: 0, wishlist_add: 0 };
+  const pids = new Set();
+  for (const day of Object.keys(d)) {
+    for (const t of ['add_to_cart', 'wishlist_add']) totals[t] += d[day][t] || 0;
+    for (const k of Object.keys(d[day])) if (k.indexOf('pid_') === 0) pids.add(k.slice(4));
+  }
+  const names = {};
+  for (const pid of pids) { const p = CATALOG[pid]; names[pid] = p ? p.name : null; }
+  res.json({ totals, byDay: d, names });
 });
 
 app.get('/admin/api/costs', (req, res) => {

@@ -135,18 +135,44 @@ async function logout() {
 
 el('p').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
 
+/* ---- Stats tab ---- */
+let STATS = null;
+let PRODUCT_NAMES = {};
+async function loadStats() {
+  const r = await fetch('/admin/api/event-stats');
+  if (r.status === 401) { location.reload(); return; }
+  STATS = await r.json();
+  PRODUCT_NAMES = STATS.names || {};
+  const t = STATS.totals;
+  el('stat-cards').innerHTML = bizCard('Добавлений в корзину (всего)', t.add_to_cart) + bizCard('Добавлений в вишлист (всего)', t.wishlist_add);
+  const days = Object.keys(STATS.byDay).sort().reverse();
+  if (!days.length) { el('stat-table').innerHTML = '<tbody><tr><td class="muted">Событий пока нет</td></tr></tbody>'; return; }
+  const rows = days.map(function (day) {
+    const d = STATS.byDay[day];
+    const items = Object.keys(d).filter(function (k) { return k.indexOf('pid_') === 0; }).map(function (k) {
+      const pid = k.slice(4);
+      const nm = PRODUCT_NAMES[pid];
+      return '#' + pid + (nm ? ' — ' + esc(String(nm)).slice(0, 40) : '') + ': ' + d[k];
+    }).join('<br>');
+    return '<tr><td>' + day + ' <span class="muted">(UTC)</span></td>'
+      + '<td>' + (d.add_to_cart || 0) + '</td>'
+      + '<td>' + (d.wishlist_add || 0) + '</td>'
+      + '<td>' + (items || '<span class="muted">—</span>') + '</td></tr>';
+  }).join('');
+  el('stat-table').innerHTML = '<thead><tr><th>Дата</th><th>В корзину</th><th>В вишлист</th><th>Товары (ID — название: кликов)</th></tr></thead><tbody>' + rows + '</tbody>';
+}
+
 /* ---- Business tab ---- */
 let BIZ = null;
 let COSTS = [];
 function showTab(t) {
-  const orders = t === 'orders';
+  const orders = t === 'orders', stats = t === 'stats';
   el('view-orders').style.display = orders ? '' : 'none';
-  el('view-business').style.display = orders ? 'none' : '';
-  el('tab-orders').style.background = orders ? '' : '#e2e8f0';
-  el('tab-orders').style.color = orders ? '' : '#1f2937';
-  el('tab-business').style.background = orders ? '#e2e8f0' : '';
-  el('tab-business').style.color = orders ? '#1f2937' : '';
-  if (!orders && !BIZ) loadBiz();
+  el('view-business').style.display = (!orders && !stats) ? '' : 'none';
+  el('view-stats').style.display = stats ? '' : 'none';
+  const active = function (btn, on) { el(btn).style.background = on ? '' : '#e2e8f0'; el(btn).style.color = on ? '' : '#1f2937'; };
+  active('tab-orders', orders); active('tab-business', !orders && !stats); active('tab-stats', stats);
+  if (stats && !STATS) loadStats();
 }
 function gbp(n) { return n == null ? '—' : '£' + n.toFixed(2); }
 function bizCard(label, val) {
