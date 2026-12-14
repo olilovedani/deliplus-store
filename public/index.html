@@ -211,7 +211,7 @@
                 </div>
 
                 <button onclick="checkoutStripe()" id="checkout-btn" class="w-full bg-[#007A48] hover:bg-[#006838] text-white py-3.5 rounded-xl font-bold transition shadow-md">
-                    <span>Pay securely with Stripe 💳</span>
+                    <span>Pay for order</span>
                 </button>
             </div>
         </div>
@@ -573,7 +573,7 @@
          * from the Back/Forward Cache WITHOUT re-running scripts, so the button
          * stayed disabled. The pageshow handler below resets it. */
         let checkoutInFlight = false;
-        const BTN_LABEL = 'Pay securely with Stripe 💳';
+        const BTN_LABEL = 'Pay for order';
         function resetCheckoutState() {
             checkoutInFlight = false;
             const btn = document.getElementById('checkout-btn');
@@ -605,7 +605,7 @@
             const btn = document.getElementById('checkout-btn');
             checkoutInFlight = true;
             btn.disabled = true;
-            btn.textContent = 'Connecting to Stripe…';
+            btn.textContent = 'Redirecting to secure payment…';
 
             try {
                 /* GA4 ecommerce event: begin_checkout (secondary conversion) */

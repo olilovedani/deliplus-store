@@ -472,7 +472,7 @@ ${items}
 <h2>How ordering from us works, step by step</h2>
 <ol><li>Browse a <a href="/category/face/">category</a> or use the search bar; open the product page for the official name, format and usage guide.</li>
 <li>Add items to your basket — quantities are set on each card, and the basket survives page reloads.</li>
-<li>Open the basket, fill in your contact and delivery details, and press “Pay securely with Stripe”.</li>
+<li>Open the basket, fill in your contact and delivery details, and press “Pay for order”.</li>
 <li>Pay in GBP; a receipt arrives by email, and the order status is visible any time via the “Track” button in the header.</li></ol>
 <p>If anything goes wrong, the <a href="/contact/">contact page</a> reaches the real team, and UK distance-selling rules give you a 14-day cancellation window (see the <a href="/returns-refunds/">returns policy</a>).</p>` },
     { slug: 'how-to-buy-spanish-cosmetics-online-in-the-uk', title: 'How to Buy Spanish Cosmetics Online in the UK',
