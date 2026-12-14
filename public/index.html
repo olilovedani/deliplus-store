@@ -306,10 +306,10 @@
                     <a href="/product/${p.id}" class="text-[13px] leading-snug font-medium text-[#0F172A] hover:text-[#006838] line-clamp-2 min-h-[2.4rem]">${p.name}</a>
                     <div class="flex items-center justify-between">
                         <span class="text-lg font-black text-[#007A48]">${gbp.format(p.price)}</span>
-                        <div class="flex items-center bg-[#F1F5F9] rounded-full overflow-hidden">
-                            <button onclick="changeCardQty(${p.id}, -1)" class="px-3 py-1.5 text-[#334155] hover:bg-[#E2E8F0] font-bold text-sm">−</button>
-                            <span id="card-qty-${p.id}" class="px-2 text-sm font-bold min-w-[1.4rem] text-center">${cardQuantities[p.id] || 1}</span>
-                            <button onclick="changeCardQty(${p.id}, 1)" class="px-3 py-1.5 text-[#334155] hover:bg-[#E2E8F0] font-bold text-sm">+</button>
+                        <div class="flex items-center bg-[#F1F5F9] rounded-full overflow-hidden shrink-0">
+                            <button onclick="changeCardQty(${p.id}, -1)" aria-label="Decrease quantity" class="px-2 py-1 text-[#334155] hover:bg-[#E2E8F0] font-bold text-xs leading-none">−</button>
+                            <span id="card-qty-${p.id}" class="px-1 text-xs font-bold min-w-[1.1rem] text-center">${cardQuantities[p.id] || 1}</span>
+                            <button onclick="changeCardQty(${p.id}, 1)" aria-label="Increase quantity" class="px-2 py-1 text-[#334155] hover:bg-[#E2E8F0] font-bold text-xs leading-none">+</button>
                         </div>
                     </div>
                     <button onclick="addToCart(${p.id})" class="w-full bg-[#007A48] hover:bg-[#006838] text-white py-2.5 rounded-xl text-[13px] font-semibold transition flex items-center justify-center gap-2">
