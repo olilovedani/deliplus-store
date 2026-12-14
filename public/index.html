@@ -35,7 +35,7 @@
 
     <!-- Announcement bar -->
     <div class="bg-[#006838] text-white text-center py-2.5 text-xs sm:text-sm font-medium tracking-wide">
-        🌿 Worldwide shipping available! · Official Deliplus Collection
+        🌿 Free UK delivery over £50 · Worldwide shipping · Official Deliplus Collection
     </div>
 
     <!-- Header -->
@@ -186,9 +186,19 @@
                     <input type="text" id="checkout-address" placeholder="Street, city, postcode, country..." class="w-full text-xs border border-gray-200 rounded-lg p-2.5 bg-white focus:ring-2 focus:ring-[#006838] outline-none">
                 </div>
 
-                <div class="flex justify-between items-center text-base font-bold pt-3 border-t border-gray-200">
+                <div class="flex justify-between items-center text-sm text-gray-700 pt-3 border-t border-gray-200">
+                    <span>Subtotal:</span>
+                    <span id="cart-total" class="font-bold text-gray-900">£0.00</span>
+                </div>
+                <div class="flex justify-between items-center text-sm text-gray-700" id="ship-row" style="display:none">
+                    <span id="ship-label">Delivery (UK)</span>
+                    <span id="ship-amount" class="font-bold text-[#007A48]">£4.95</span>
+                </div>
+                <p id="free-progress" class="text-[11px] font-semibold text-[#006838]" style="display:none"></p>
+                <p class="text-[10px] text-gray-400 -mt-1">UK rate shown — Europe £6.95 · Worldwide £10.95, final rate by delivery address at checkout.</p>
+                <div class="flex justify-between items-center text-base font-bold">
                     <span>Total:</span>
-                    <span id="cart-total" class="text-[#007A48] text-xl font-black">£0.00</span>
+                    <span id="grand-total" class="text-[#007A48] text-xl font-black">£0.00</span>
                 </div>
 
                 <button onclick="checkoutStripe()" id="checkout-btn" class="w-full bg-[#007A48] hover:bg-[#006838] text-white py-3.5 rounded-xl font-bold transition shadow-md">
@@ -449,6 +459,9 @@
             if (cart.length === 0) {
                 container.innerHTML = `<div class="text-center py-12 text-gray-400 text-sm">Your basket is empty</div>`;
                 document.getElementById('cart-total').textContent = '£0.00';
+                document.getElementById('grand-total').textContent = '£0.00';
+                document.getElementById('ship-row').style.display = 'none';
+                document.getElementById('free-progress').style.display = 'none';
                 return;
             }
 
@@ -475,6 +488,27 @@
                 container.appendChild(div);
             });
             document.getElementById('cart-total').textContent = gbp.format(total);
+            /* Shipping display (UK default) — final rate is always charged server-side from the delivery address */
+            const FREE_AT = 50, UK_SHIP = 4.95;
+            const shipRow = document.getElementById('ship-row');
+            const shipAmt = document.getElementById('ship-amount');
+            const shipLbl = document.getElementById('ship-label');
+            const prog = document.getElementById('free-progress');
+            shipRow.style.display = 'flex';
+            let grand = total;
+            if (total >= FREE_AT) {
+                shipLbl.textContent = 'Delivery (UK — order over £50)';
+                shipAmt.textContent = 'FREE';
+                prog.textContent = '\uD83C\uDF89 You\u2019ve unlocked FREE UK delivery!';
+                prog.style.display = 'block';
+            } else {
+                grand = total + UK_SHIP;
+                shipLbl.textContent = 'Delivery (UK)';
+                shipAmt.textContent = gbp.format(UK_SHIP);
+                prog.textContent = 'Add ' + gbp.format(FREE_AT - total) + ' more for FREE UK delivery';
+                prog.style.display = 'block';
+            }
+            document.getElementById('grand-total').textContent = gbp.format(grand);
         }
 
         function removeFromCart(id) { cart = cart.filter(item => item.id !== id); updateCartUI(); saveCart(); }

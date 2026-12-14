@@ -29,33 +29,55 @@ for (const p of productsData.products) {
   CATALOG[p.id] = p;
 }
 
-/* ---- Shipping zones (fixed rates in GBP pence) ---- */
-const SHIPPING_OPTIONS = [
-  {
-    shipping_rate_data: {
-      type: 'fixed_amount',
-      fixed_amount: { amount: 695, currency: CURRENCY },
-      display_name: 'UK Standard Delivery (2–4 business days)',
-      delivery_estimate: { minimum: { unit: 'business_day', value: 2 }, maximum: { unit: 'business_day', value: 4 } }
-    }
-  },
-  {
-    shipping_rate_data: {
-      type: 'fixed_amount',
-      fixed_amount: { amount: 995, currency: CURRENCY },
-      display_name: 'Europe Delivery (5–8 business days)',
-      delivery_estimate: { minimum: { unit: 'business_day', value: 5 }, maximum: { unit: 'business_day', value: 8 } }
-    }
-  },
-  {
-    shipping_rate_data: {
-      type: 'fixed_amount',
-      fixed_amount: { amount: 1595, currency: CURRENCY },
-      display_name: 'Worldwide Delivery (8–15 business days)',
-      delivery_estimate: { minimum: { unit: 'business_day', value: 8 }, maximum: { unit: 'business_day', value: 15 } }
-    }
-  }
-];
+/* ---- Shipping zones & free-delivery threshold (SINGLE SOURCE OF TRUTH) ----
+ * Rates: UK £4.95 · Europe £6.95 · Worldwide £10.95 — FREE UK delivery from £50.
+ * Amounts are integer pence. The client never sends a shipping value: the rate is
+ * recomputed server-side from the cart subtotal and the delivery country.
+ */
+const SHIPPING = {
+  zones: [
+    { code: 'UK', name: 'UK', label: 'UK Standard Delivery', amountPence: 495, days: [2, 4], countries: ['GB'] },
+    { code: 'EU', name: 'Europe', label: 'Europe Delivery', amountPence: 695, days: [5, 8], countries: ['IE', 'ES', 'PT', 'FR', 'DE', 'IT', 'NL', 'BE', 'LU', 'AT', 'GR', 'CH', 'SE', 'NO', 'DK', 'FI', 'PL', 'CZ', 'HU', 'RO', 'BG', 'HR', 'SK', 'SI', 'EE', 'LV', 'LT'] },
+    { code: 'WW', name: 'Worldwide', label: 'Worldwide Delivery', amountPence: 1095, days: [8, 15], countries: null }
+  ],
+  freeThresholdPence: 5000, /* £50 */
+  freeZones: ['UK']         /* zones eligible for free delivery at the threshold */
+};
+const COUNTRY_HINTS = {
+  GB: ['UNITED KINGDOM', 'UK', 'ENGLAND', 'SCOTLAND', 'WALES', 'NORTHERN IRELAND'],
+  IE: ['IRELAND', 'EIRE'], ES: ['SPAIN', 'ESPA\u00d1A', 'ESPANA'], PT: ['PORTUGAL'], FR: ['FRANCE'],
+  DE: ['GERMANY', 'DEUTSCHLAND'], IT: ['ITALY', 'ITALIA'], NL: ['NETHERLANDS'], BE: ['BELGIUM'],
+  LU: ['LUXEMBOURG'], AT: ['AUSTRIA'], GR: ['GREECE'], CH: ['SWITZERLAND'], SE: ['SWEDEN'],
+  NO: ['NORWAY'], DK: ['DENMARK'], FI: ['FINLAND'], PL: ['POLAND'], CZ: ['CZECH'], HU: ['HUNGARY'],
+  RO: ['ROMANIA'], BG: ['BULGARIA'], HR: ['CROATIA'], SK: ['SLOVAKIA'], SI: ['SLOVENIA'],
+  EE: ['ESTONIA'], LV: ['LATVIA'], LT: ['LITHUANIA'],
+  US: ['UNITED STATES', 'USA'], CA: ['CANADA'], MX: ['MEXICO'], BR: ['BRAZIL'],
+  AU: ['AUSTRALIA'], NZ: ['NEW ZEALAND'], JP: ['JAPAN'], KR: ['KOREA'], SG: ['SINGAPORE'],
+  HK: ['HONG KONG'], AE: ['UNITED ARAB EMIRATES', 'DUBAI', 'UAE'], SA: ['SAUDI'], QA: ['QATAR'],
+  IL: ['ISRAEL'], TR: ['TURKEY'], MA: ['MOROCCO'], ZA: ['SOUTH AFRICA'], IN: ['INDIA']
+};
+/* Destination country comes from the typed delivery address — a client-sent
+ * country/zone/rate is never trusted. UK postcode regex wins first. */
+function detectCountryFromAddress(text) {
+  const a = String(text || '').toUpperCase();
+  if (/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/.test(a)) return 'GB';
+  for (const iso of Object.keys(COUNTRY_HINTS)) if (COUNTRY_HINTS[iso].some(n => a.includes(n))) return iso;
+  return 'GB'; /* UK-first storefront default */
+}
+function computeShipping(countryCode, subtotalPence) {
+  const cc = String(countryCode || 'GB').toUpperCase().trim();
+  let zone = SHIPPING.zones.find(z => (z.countries || []).includes(cc));
+  if (!zone) zone = SHIPPING.zones.find(z => z.code === 'WW');
+  const free = SHIPPING.freeZones.includes(zone.code) && subtotalPence >= SHIPPING.freeThresholdPence;
+  return {
+    zone: zone.code, zoneName: zone.name, label: zone.label, days: zone.days,
+    amountPence: free ? 0 : zone.amountPence,
+    listPence: zone.amountPence,
+    free,
+    freeEligibleZone: SHIPPING.freeZones.includes(zone.code),
+    thresholdPence: SHIPPING.freeThresholdPence
+  };
+}
 
 const ALLOWED_COUNTRIES = [
   'GB', 'IE',
@@ -575,7 +597,19 @@ app.post('/create-checkout-session', async (req, res) => {
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       line_items,
-      shipping_options: SHIPPING_OPTIONS,
+      /* Shipping charged per zone from cart subtotal + delivery country (server-computed) */
+      shipping_options: [(() => {
+        const subtotalPence = line_items.reduce((sum, li) => sum + li.price_data.unit_amount * li.quantity, 0);
+        const ship = computeShipping(detectCountryFromAddress(customer.address), subtotalPence);
+        return {
+          shipping_rate_data: {
+            type: 'fixed_amount',
+            fixed_amount: { amount: ship.amountPence, currency: CURRENCY },
+            display_name: (ship.free ? 'FREE ' : '') + ship.label + ' (' + ship.days[0] + '\u2013' + ship.days[1] + ' business days)' + (ship.free ? ' \u2014 order over \u00a350' : ''),
+            delivery_estimate: { minimum: { unit: 'business_day', value: ship.days[0] }, maximum: { unit: 'business_day', value: ship.days[1] } }
+          }
+        };
+      })()],
       shipping_address_collection: { allowed_countries: ALLOWED_COUNTRIES },
       phone_number_collection: { enabled: true },
       customer_email: customer.email,
@@ -948,6 +982,14 @@ app.get('/api/event-stats', (req, res) => {
   res.json({ totals, byDay: d });
 });
 /* ---- end event counter ---- */
+/* ---- Shipping quote (display only): what the cart UI shows before checkout ---- */
+app.post('/api/shipping-quote', express.json(), (req, res) => {
+  const { country, subtotalPence } = req.body || {};
+  const sub = Math.max(0, parseInt(subtotalPence, 10) || 0);
+  const q = computeShipping(country, sub);
+  res.json(q);
+});
+
 app.use((req, res) => res.status(404).sendFile(path.join(__dirname, 'public', '404.html')));
 app.listen(PORT, () => {
   console.log(`Deliplus UK store server running on port ${PORT}${MOCK_STRIPE ? ' (MOCK STRIPE MODE)' : ''}`);
