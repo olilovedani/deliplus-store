@@ -307,15 +307,13 @@ app.get('/api/recent-orders', async (req, res) => {
     const pool = [];
     const push = o => { if (o && o.order && !seen.has(o.order)) { seen.add(o.order); pool.push(o); } };
     for (const o of arr.filter(x => x && x.ts >= cutoff).slice(0, 20)) {
-      let cc = String(o.country || '').toUpperCase();
-      if (!cc && ordersIdx[o.order] && ordersIdx[o.order].addr && ordersIdx[o.order].addr.country) cc = String(ordersIdx[o.order].addr.country).toUpperCase();
-      push({ ts: o.ts, name: o.name, country: COUNTRY_NAMES[cc] || (cc ? cc : ''), product: o.product, pid: o.pid, image: o.image });
+      push({ ts: o.ts, product: o.product, pid: o.pid, image: o.image });
     }
     for (const o of allOrders) {
       if (!o || o.paymentStatus === 'refunded') continue;
       const line = (o.lines && o.lines[0]) || null;
       const cc = o.addr ? String(o.addr.country || '').toUpperCase() : '';
-      push({ order: o.id, ts: o.ts, name: o.name || 'A customer', country: COUNTRY_NAMES[cc] || (cc ? cc : ''), product: line ? line.name : (String(o.items || '').split(';')[0].trim() || 'a Deliplus product'), pid: line ? line.pid : null, image: line ? line.image : '' });
+      push({ order: o.id, ts: o.ts, product: line ? line.name : (String(o.items || '').split(';')[0].trim() || 'a Deliplus product'), pid: line ? line.pid : null, image: line ? line.image : '' });
     }
     res.json(pool.slice(0, 20));
   } catch (_) { res.json([]); }

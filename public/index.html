@@ -608,7 +608,7 @@
             <a id="sp-link" href="#" class="flex-shrink-0" aria-label="View product"><img id="sp-img" src="" alt="" class="w-12 h-12 object-contain rounded-lg border border-gray-100 flex-shrink-0"></a>
             <div class="flex-1 text-xs leading-snug min-w-0">
                 <p class="font-bold text-[#007A48] text-sm">&#128722; Someone just ordered!</p>
-                <p class="text-gray-700 mt-0.5">&#128100; <span id="sp-who"></span> has just bought:</p>
+                <p class="text-gray-700 mt-0.5">Someone just bought:</p>
                 <p class="font-bold text-[#007A48] truncate" id="sp-product"><a id="sp-plink" href="#" class="hover:underline"></a></p>
                 <p class="text-gray-500 mt-0.5">&#9989; Verified order</p>
             </div>
@@ -631,7 +631,6 @@
                     const img = document.getElementById('sp-img');
                     img.src = o.image && o.image.startsWith('http') ? o.image : (location.origin + (o.image || ''));
                     img.alt = o.product || 'Deliplus product';
-                    document.getElementById('sp-who').textContent = o.name + (o.country ? ' from ' + o.country : '');
                     const href = o.pid ? '/product/' + o.pid : '';
                     const link = document.getElementById('sp-link');
                     const plink = document.getElementById('sp-plink');
