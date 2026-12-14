@@ -30,7 +30,7 @@ for (const p of productsData.products) {
 }
 
 /* ---- Shipping zones & free-delivery threshold (SINGLE SOURCE OF TRUTH) ----
- * Rates: UK £4.95 · Europe £6.95 · Worldwide £10.95 — FREE UK delivery from £50.
+ * Rates: UK £4.95 · Europe £6.95 · Worldwide £10.95 — FREE delivery from £50 (all zones).
  * Amounts are integer pence. The client never sends a shipping value: the rate is
  * recomputed server-side from the cart subtotal and the delivery country.
  */
@@ -41,7 +41,7 @@ const SHIPPING = {
     { code: 'WW', name: 'Worldwide', label: 'Worldwide Delivery', amountPence: 1095, days: [8, 15], countries: null }
   ],
   freeThresholdPence: 5000, /* £50 */
-  freeZones: ['UK']         /* zones eligible for free delivery at the threshold */
+  freeZones: ['UK', 'EU', 'WW'] /* ALL zones: free delivery from £50 worldwide */
 };
 const COUNTRY_HINTS = {
   GB: ['UNITED KINGDOM', 'UK', 'ENGLAND', 'SCOTLAND', 'WALES', 'NORTHERN IRELAND'],
@@ -605,7 +605,7 @@ app.post('/create-checkout-session', async (req, res) => {
           shipping_rate_data: {
             type: 'fixed_amount',
             fixed_amount: { amount: ship.amountPence, currency: CURRENCY },
-            display_name: (ship.free ? 'FREE ' : '') + ship.label + ' (' + ship.days[0] + '\u2013' + ship.days[1] + ' business days)' + (ship.free ? ' \u2014 order over \u00a350' : ''),
+            display_name: (ship.free ? 'FREE ' : '') + ship.label + ' (' + ship.days[0] + '\u2013' + ship.days[1] + ' business days)' + (ship.free ? ' \u2014 order over \u00a350, free delivery' : ''),
             delivery_estimate: { minimum: { unit: 'business_day', value: ship.days[0] }, maximum: { unit: 'business_day', value: ship.days[1] } }
           }
         };
