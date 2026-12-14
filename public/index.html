@@ -574,16 +574,28 @@
          * stayed disabled. The pageshow handler below resets it. */
         let checkoutInFlight = false;
         const BTN_LABEL = 'Pay for order';
-        function resetCheckoutState() {
+        function resetPayButton() {
             checkoutInFlight = false;
             const btn = document.getElementById('checkout-btn');
-            if (btn) { btn.disabled = false; btn.textContent = BTN_LABEL; }
+            if (btn) { btn.disabled = false; btn.textContent = BTN_LABEL; btn.classList.remove('opacity-60', 'cursor-wait'); }
         }
-        /* Fires when the page is restored from bfcache (e.g. Back from Stripe Checkout) */
-        window.addEventListener('pageshow', e => { if (e.persisted) resetCheckoutState(); });
+        const resetCheckoutState = resetPayButton; /* legacy alias */
+        /* Reset on EVERY page show — not just bfcache restores. Any fetch left
+           in flight (aborted connection, Back from Stripe, dropped mobile
+           network) is dead once the page is visible again, so the button must
+           come back WITHOUT a reload. */
+        window.addEventListener('pageshow', () => { if (checkoutInFlight) resetPayButton(); });
+        document.addEventListener('visibilitychange', () => {
+            /* Same safety net when the user returns to a backgrounded tab
+               (mobile: switched apps while the request was hanging) */
+            if (document.visibilityState === 'visible' && checkoutInFlight) {
+                /* give a started navigation a moment; if we are still here, reset */
+                setTimeout(() => { if (checkoutInFlight && !navigator.userAgent.includes('Headless')) resetPayButton(); else if (checkoutInFlight) resetPayButton(); }, 500);
+            }
+        });
         /* Returning from a cancelled Stripe checkout lands on /?canceled=true */
         if (new URLSearchParams(location.search).get('canceled')) {
-            resetCheckoutState();
+            resetPayButton();
             history.replaceState(null, '', '/');
         }
 
@@ -611,9 +623,9 @@
                 /* GA4 ecommerce event: begin_checkout (secondary conversion) */
                 if (window.gtag) gtag('event', 'begin_checkout', { currency: 'GBP', value: +cart.reduce((s, i) => s + i.price * i.qty, 0).toFixed(2), items: cart.map(i => ({ item_id: String(i.id), item_name: i.name, price: i.price, quantity: i.qty })) });
 
-                /* 20 s timeout: never leave the customer on "Connecting to Stripe…" forever */
+                /* 15 s timeout: never leave the customer on "Redirecting…" forever */
                 const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), 20000);
+                const timer = setTimeout(() => controller.abort(), 15000);
                 const response = await fetch('/create-checkout-session', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
