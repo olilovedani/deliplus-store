@@ -46,9 +46,9 @@ function render() {
       + '<div style="text-align:right"><strong>' + (o.amount ? (o.amount / 100).toFixed(2) + ' ' + String(o.currency || 'gbp').toUpperCase() : '') + '</strong><br>'
       + (o.shipped ? '<span class="pill s">Отправлен</span>' : '<span class="pill">Подтверждён</span>') + '</div></div>'
       + ((o.lines && o.lines.length) ? '<div style="margin:.5rem 0">' + o.lines.map(function (l) {
-          const im = l.image || '/img/jalea-real-nad-collagen-set.jpg';
+          const im = l.image || '/img/jalea-real-nad-collagen-set.webp';
           return '<div style="display:flex;align-items:center;gap:.5rem;padding:.25rem 0;font-size:.82rem">'
-            + '<img src="' + esc(im) + '" onerror="this.onerror=null;this.src=\'/img/jalea-real-nad-collagen-set.jpg\'" style="width:2.6rem;height:2.6rem;object-fit:contain;border:1px solid #eef2f7;border-radius:.4rem" alt="">'
+            + '<img src="' + esc(im) + '" onerror="this.onerror=null;this.src=\'/img/jalea-real-nad-collagen-set.webp\'" style="width:2.6rem;height:2.6rem;object-fit:contain;border:1px solid #eef2f7;border-radius:.4rem" alt="">'
             + '<span style="flex:1">' + esc(l.name) + ' × ' + l.qty + '</span><b>£' + (l.price != null ? l.price.toFixed(2) : '') + '</b></div>';
         }).join('') + '</div>' : '')
       + addrBlockHtml(o)

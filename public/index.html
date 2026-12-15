@@ -775,7 +775,7 @@
                         const linesHtml = (o.lines && o.lines.length)
                             ? '<div style="margin:.5rem 0">' + o.lines.map(function (l) {
                                 return '<div style="display:flex;align-items:center;gap:.55rem;padding:.25rem 0">'
-                                    + '<img src="' + escHtml(l.image || '/img/jalea-real-nad-collagen-set.jpg') + '" onerror="this.onerror=null;this.src=\'/img/jalea-real-nad-collagen-set.jpg\'" style="width:2.6rem;height:2.6rem;object-fit:contain;border:1px solid #e2e8f0;border-radius:.4rem" alt="">'
+                                    + '<img src="' + escHtml(l.image || '/img/jalea-real-nad-collagen-set.webp') + '" onerror="this.onerror=null;this.src=\'/img/jalea-real-nad-collagen-set.webp\'" style="width:2.6rem;height:2.6rem;object-fit:contain;border:1px solid #e2e8f0;border-radius:.4rem" alt="">'
                                     + '<span style="flex:1;font-size:.8rem">' + escHtml(l.name) + ' &times; ' + l.qty + '</span>'
                                     + '<b style="font-size:.8rem">' + (l.price != null ? '&pound;' + l.price.toFixed(2) : '') + '</b></div>';
                               }).join('') + '</div>'
