@@ -93,7 +93,7 @@ ${ld}
 </head>
 <body>
 <div class="banner">🌿 Free delivery over £50 — worldwide · Official Deliplus Collection</div>
-<header><div class="wrap" style="display:flex;align-items:center;justify-content:space-between;gap:.6rem"><a class="logo" href="/">Deliplus <span style="font-size:.55rem;border:1px solid #a7f3d0;border-radius:99px;padding:.1rem .4rem;vertical-align:middle">UK</span></a><a class="btn" style="background:#047857;display:inline-block;padding:.55rem 1.1rem" href="/#all-products">Shop all products</a><button class="mb-btn" type="button" aria-expanded="false" aria-controls="mb-nav" aria-label="Open menu" onclick="mbToggle(this)"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div><nav id="mb-nav" class="mb-panel" aria-label="Mobile menu"><a href="/#all-products">Shop all products</a><a href="/category/makeup/">Make-up</a><a href="/category/eyes/">Eyes &amp; brows</a><a href="/category/lips/">Lips</a><a href="/category/face/">Facial care</a><a href="/category/body/">Body care</a><a href="/category/hair/">Hair care</a><a href="/blog/">Blog</a><a href="/about-deliplus/">About Deliplus</a><a href="/shipping-to-uk/">Shipping</a><a href="/returns-refunds/">Returns &amp; Refunds</a><a href="/faq/">FAQ</a><a href="/contact/">Contact</a></nav></header>
+<header><div class="wrap" style="display:flex;align-items:center;justify-content:space-between;gap:.6rem"><a class="logo" href="/">Deliplus <span style="font-size:.55rem;border:1px solid #a7f3d0;border-radius:99px;padding:.1rem .4rem;vertical-align:middle">UK</span></a><a class="btn" style="background:#e2e8f0;color:#1f2937;display:inline-block;padding:.55rem .9rem" href="/mercadona-cosmetics-uk/">Mercadona Cosmetics</a><a class="btn" style="background:#047857;display:inline-block;padding:.55rem 1.1rem" href="/#all-products">Shop all products</a><button class="mb-btn" type="button" aria-expanded="false" aria-controls="mb-nav" aria-label="Open menu" onclick="mbToggle(this)"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div><nav id="mb-nav" class="mb-panel" aria-label="Mobile menu"><a href="/#all-products">Shop all products</a><a href="/category/makeup/">Make-up</a><a href="/category/eyes/">Eyes &amp; brows</a><a href="/category/lips/">Lips</a><a href="/category/face/">Facial care</a><a href="/category/body/">Body care</a><a href="/category/hair/">Hair care</a><a href="/blog/">Blog</a><a href="/about-deliplus/">About Deliplus</a><a href="/mercadona-cosmetics-uk/">Mercadona Cosmetics</a><a href="/spanish-cosmetics-uk/">Spanish Cosmetics</a><a href="/shipping-to-uk/">Shipping</a><a href="/returns-refunds/">Returns &amp; Refunds</a><a href="/faq/">FAQ</a><a href="/contact/">Contact</a></nav></header>
 <div class="wrap">${crumbHtml ? `<nav class="crumbs" aria-label="Breadcrumb">${crumbHtml}</nav>` : ''}
 ${body}
 </div>
@@ -151,7 +151,7 @@ function mbToggle(btn){
   const crumb = items => `<ol style="list-style:none;display:flex;gap:.4rem;margin:0;padding:0">${items.map((it, i) => `<li>${it.url ? `<a href="${esc(it.url)}">${esc(it.name)}</a>` : `<span>${esc(it.name)}</span>`}${i < items.length - 1 ? ' /' : ''}</li>`).join('')}</ol>`;
 
   function productCard(p) {
-    return `<div class="card"><img src="${esc(p.image)}" alt="${esc(p.name)} — Deliplus ${esc(CATS[p.category] ? CATS[p.category].label : p.category)} product" loading="lazy"><div class="cbody"><div class="name"><a href="${esc(prodSlug(p))}" style="text-decoration:none;color:inherit">${esc(p.name)}</a></div><div class="price">${gbp(p.retailPrice)}</div><a class="btn" href="${esc(prodSlug(p))}">View product</a></div></div>`;
+    return `<div class="card"><img src="${esc(p.image)}" alt="${esc(p.name)} — Deliplus ${esc(CATS[p.category] ? CATS[p.category].label : p.category)} product" width="400" height="400" loading="lazy" style="background:#f1f5f9"><div class="cbody"><div class="name"><a href="${esc(prodSlug(p))}" style="text-decoration:none;color:inherit">${esc(p.name)}</a></div><div class="price">${gbp(p.retailPrice)}</div><a class="btn" href="${esc(prodSlug(p))}">View product</a></div></div>`;
   }
 
   const INDEPENDENT = '<p><em>Deliplus UK is an independent retailer of authentic Spanish cosmetics. Products are sourced from Spain.</em></p>';
@@ -177,9 +177,9 @@ function mbToggle(btn){
 <h2 class="text-lg font-black mt-8 mb-3">Shop by category</h2>
 <ul class="flex flex-wrap gap-2.5 list-none p-0 m-0">${Object.entries(CATS).map(([slug, c]) => `<li><a class="bg-[#F1F5F9] hover:bg-[#E2E8F0] border border-[#E2E8F0] rounded-2xl px-4 py-2 text-sm font-semibold text-[#1E293B] no-underline" href="/category/${slug}/">${c.label} <span class="text-[11px] bg-[#E2E8F0] text-[#334155] rounded-full px-2 py-0.5">${byCat(slug).length}</span></a></li>`).join('')}</ul>
 <h2 class="text-lg font-black mt-10 mb-4">Featured products</h2>
-<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">${featured.map(p => `
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">${featured.map((p, i) => `
   <div class="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm flex flex-col overflow-hidden">
-    <a href="${prodSlug(p)}"><img src="${p.image}" alt="${p.name} — authentic Deliplus product" loading="lazy" class="w-full h-48 object-contain p-3"></a>
+    <a href="${prodSlug(p)}"><img src="${p.image}" alt="${p.name} — authentic Deliplus product" width="400" height="400" loading="${i < 4 ? 'eager' : 'lazy'}" style="background:#f1f5f9" class="w-full h-48 object-contain p-3"></a>
     <div class="px-4 pb-4 flex flex-col gap-3 flex-1">
       <a href="${prodSlug(p)}" class="text-[13px] leading-snug font-medium text-[#0F172A] no-underline line-clamp-2 min-h-[2.4rem]">${p.name}</a>
       <span class="text-lg font-black text-[#007A48]">${gbp(p.retailPrice)}</span>
@@ -202,7 +202,7 @@ function mbToggle(btn){
       '<div id="category-buttons" class="max-w-7xl mx-auto px-4 sm:px-6 overflow-x-auto py-3 flex gap-2.5 no-scrollbar"></div>',
       `<div id="category-buttons" class="max-w-7xl mx-auto px-4 sm:px-6 overflow-x-auto py-3 flex gap-2.5 no-scrollbar">${tabsSsr}</div>`
     );
-    out = out.replace('    <footer', `${ssr}\n    <footer`);
+    out = out.replace('<div class="max-w-3xl mx-auto px-4 pb-8">', `${ssr}\n<div class="max-w-3xl mx-auto px-4 pb-8">`);
     out = out.replace('</head>', `${GSC_META}${GA_SNIPPET}
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: 'SLU Deliplus UK', legalName: 'SLU Deliplus UK', url: BASE + '/', email: 'client@deliplus.uk', description: 'Independent UK retailer of authentic Deliplus Spanish cosmetics.', address: { '@type': 'PostalAddress', streetAddress: '85 Great Portland St, Harley St', addressLocality: 'London', postalCode: 'W1W 7LT', addressCountry: 'GB' } })}</script>
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Deliplus UK', url: BASE + '/' })}</script>
@@ -225,7 +225,7 @@ function mbToggle(btn){
     app.get(`/category/${slug}/`, (req, res) => {
       const list = byCat(slug);
       const url = `${BASE}/category/${slug}/`;
-      const body = `<h1>${esc(c.h1)}</h1><p>${esc(c.intro)}</p><p class="meta">${list.length} products · Prices in GBP · UK standard delivery £4.95 (2–4 business days)</p>
+      const body = `<h1>${esc(c.h1)}</h1><p>${c.intro}</p><p class="meta">${list.length} products · Prices in GBP · UK standard delivery £4.95 (2–4 business days)</p>
 <h2>Products</h2><div class="grid">${list.map(productCard).join('')}</div>
 <h2>Other categories</h2><ul class="catlist">${Object.entries(CATS).filter(([s]) => s !== slug).map(([s, o]) => `<li><a href="/category/${s}/">${o.label}</a></li>`).join('')}</ul>`;
       const { status, html } = layout({
@@ -293,25 +293,31 @@ ${INDEPENDENT}`;
   });
 
   app.get('/spanish-cosmetics-uk/', (req, res) => {
-    const url = BASE + '/spanish-cosmetics-uk/';
-    const list = products.filter(p => p.inStock);
+    const all = products.filter(p => p.inStock);
+    const PER_PAGE = 48;
+    const pages = Math.ceil(all.length / PER_PAGE);
+    const page = Math.min(pages, Math.max(1, parseInt(req.query.page, 10) || 1));
+    const list = all.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+    const url = page > 1 ? BASE + '/spanish-cosmetics-uk/?page=' + page : BASE + '/spanish-cosmetics-uk/';
     const faq = [
       ['Can I buy Spanish cosmetics online in the UK?', 'Yes. This shop stocks 280 Deliplus lines — the own-brand cosmetics of Spain\u2019s largest supermarket — priced in GBP with UK delivery at \u00a34.95 (2\u20134 business days).'],
       ['Are Spanish cosmetics EU-compliant?', 'Yes. Cosmetics sold in Spain follow the EU cosmetics regulation, including banned animal testing and standard INCI labelling.'],
       ['What does delivery cost?', 'UK standard delivery is \u00a34.95 (2\u20134 business days), Europe \u00a36.95 (5\u20138), worldwide \u00a310.95 (8\u201315). Orders over \u00a350 ship free, to any destination.']
     ];
-    const body = `<h1>Spanish Cosmetics &amp; Skincare in the UK — Shop 280 Lines in GBP</h1>
-<p>A catalogue of authentic Spanish cosmetics delivered across the UK: <strong>${list.length} Deliplus lines</strong> — the own-brand beauty range of Mercadona, Spain’s largest supermarket chain — all priced in GBP, dispatched in 2–3 business days, UK delivery £4.95 and worldwide shipping available. Orders over £50 ship free.</p>
+    const body = `<h1>Spanish Cosmetics &amp; Skincare in the UK — Shop ${all.length} Lines in GBP</h1>
+<p>A catalogue of authentic Spanish cosmetics delivered across the UK: <strong>${all.length} Deliplus lines</strong> — the own-brand beauty range of Mercadona, Spain’s largest supermarket chain — all priced in GBP, dispatched in 2–3 business days, UK delivery £4.95 and worldwide shipping available. Orders over £50 ship free.</p>
 <h2>Shop by category</h2>
 <ul class="catlist">${Object.entries(CATS).map(([sl, o]) => `<li><a href="/category/${sl}/">${o.label}</a> — ${byCat(sl).length} products, £${Math.min(...byCat(sl).map(p => p.retailPrice)).toFixed(2)}–£${Math.max(...byCat(sl).map(p => p.retailPrice)).toFixed(2)}</li>`).join('')}</ul>
-<h2>All products</h2><div class="grid">${list.map(productCard).join('')}</div>
 <h2>Why Spanish cosmetics are worth ordering</h2>
 <p>Spanish beauty shopping is supermarket-driven: own-brand lines with stable formulas, generous formats and low prices rather than seasonal launches. Deliplus — the brand stocked here — follows EU labelling and animal-testing rules, and its long-running lines (Hydra, Regen Skin, Repair &amp; Nutrition) can be re-ordered consistently. Background: <a href="/mercadona-cosmetics-uk/">Mercadona cosmetics in the UK</a>; deep dives in <a href="/blog/best-spanish-beauty-products-uk/">Best Spanish Beauty Products to Buy in the UK</a> and <a href="/blog/spanish-skincare-brands-guide/">Spanish Skincare Brands: A UK Shopper’s Guide</a>.</p>
 <h2>FAQ</h2>
 <dl style="max-width:46rem">${faq.map(([q, a]) => `<dt style="font-weight:700;margin-top:.7rem">${q}</dt><dd style="color:#4b5563;margin-left:0">${a}</dd>`).join('')}</dl>
+<h2>All products — page ${page} of ${pages}</h2><div class="grid" id="sp-grid">${list.map(productCard).join('')}</div>
+<p class="catlist" style="margin-top:1rem">${page > 1 ? `<a href="/spanish-cosmetics-uk/${page === 2 ? '' : '?page=' + (page - 1)}">← Previous page</a> · ` : ''}${page < pages ? `<a id="show-more" href="/spanish-cosmetics-uk/?page=${page + 1}">Show more products — page ${page + 1} of ${pages} →</a>` : 'All products shown'}</p>
+<script>(function(){var l=document.getElementById('show-more');if(!l)return;l.addEventListener('click',function(e){e.preventDefault();var g=document.getElementById('sp-grid');l.textContent='Loading…';fetch(l.getAttribute('href')).then(function(r){return r.text()}).then(function(t){var d=document.createElement('div');d.innerHTML=t;var ng=d.getElementById('sp-grid');if(ng){g.innerHTML=ng.innerHTML;history.replaceState(null,'',l.getAttribute('href'));var nl=d.getElementById('show-more');if(nl){l.setAttribute('href',nl.getAttribute('href'));l.textContent=nl.textContent}else{l.textContent='All products shown';l.removeAttribute('href');l.style.pointerEvents='none'}}else{l.textContent='Show more'}}).catch(function(){location.href=l.getAttribute('href')})})})();</script>
 ${INDEPENDENT}`;
     const { status, html } = layout({
-      title: 'Spanish Cosmetics & Skincare in the UK — Buy Online in GBP | Deliplus UK',
+      title: page > 1 ? `Spanish Cosmetics & Skincare in the UK — Page ${page} | Deliplus UK` : 'Spanish Cosmetics & Skincare in the UK — Buy Online in GBP | Deliplus UK',
       desc: 'Shop authentic Spanish cosmetics in the UK: 280 Deliplus lines in GBP, UK delivery £4.95 (2–4 days), free over £50, worldwide shipping. Full catalogue with prices.',
       canonical: url, body,
       jsonLd: [
@@ -319,7 +325,7 @@ ${INDEPENDENT}`;
           { '@type': 'ListItem', position: 1, name: 'Home', item: BASE + '/' },
           { '@type': 'ListItem', position: 2, name: 'Spanish Cosmetics & Skincare in the UK', item: url }] },
         { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
-        { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Spanish cosmetics catalogue', numberOfItems: list.length, itemListElement: list.slice(0, 40).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: BASE + prodSlug(p), name: p.name })) }
+        { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Spanish cosmetics catalogue', numberOfItems: all.length, itemListElement: all.slice(0, 40).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: BASE + prodSlug(p), name: p.name })) }
       ],
       crumbHtml: crumb([{ name: 'Home', url: '/' }, { name: 'Spanish Cosmetics & Skincare in the UK' }])
     });
@@ -354,7 +360,7 @@ ${INDEPENDENT}`;
     const body = `<h1>${esc(p.name)}</h1>
 <p class="meta">SKU: ${esc(p.sku)} · Category: <a href="/category/${p.category}/">${esc(cat.label)}</a></p>
 <p><span class="badge">In stock</span> <span class="price" style="font-size:1.5rem">${gbp(p.retailPrice)}</span> <span class="meta">GBP · includes UK shipping options at checkout</span></p>
-<img src="${esc(p.image)}" alt="${esc(p.name)} — authentic Deliplus product" style="max-width:320px;width:100%;border-radius:1rem;border:1px solid #e5e7eb">
+<img src="${esc(p.image)}" alt="${esc(p.name)} — authentic Deliplus product" width="400" height="400" style="max-width:320px;width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;background:#f1f5f9;border-radius:1rem;border:1px solid #e5e7eb">
 <h2>About this product</h2>
 <p>${esc(p.description)}</p>
 ${p.usage ? `<h2>How to use</h2><p>${esc(p.usage)}</p>` : ''}

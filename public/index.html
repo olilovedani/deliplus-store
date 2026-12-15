@@ -47,9 +47,9 @@
             </a>
 
             <div class="hidden md:flex flex-1 justify-center px-2">
-                <div class="relative w-full max-w-xl">
-                    <svg class="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#94A3B8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
-                    <input type="search" id="product-search" placeholder="Search products, categories..." class="w-full bg-white border border-[#E2E8F0] rounded-full pl-10 pr-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#006838]/30 focus:border-[#006838]">
+                <div class="relative w-full max-w-xl flex items-center gap-2 min-w-0">
+                    <svg class="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#94A3B8] pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                    <input type="search" id="product-search" placeholder="Search products, categories..." class="flex-1 min-w-0 bg-white border border-[#E2E8F0] rounded-full pl-10 pr-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#006838]/30 focus:border-[#006838]">
                     <button onclick="document.getElementById('order-lookup-modal').classList.remove('hidden')" class="hidden md:flex items-center gap-1.5 text-xs font-semibold text-[#006838] bg-[#D8F3E5] hover:bg-[#bfe9d5] rounded-full px-3.5 py-2 transition whitespace-nowrap" title="Track your order">&#128230; Track</button>
                 </div>
             </div>
@@ -74,7 +74,7 @@
                     <svg class="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#94A3B8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
                     <input type="search" id="product-search-mobile" placeholder="Search products, categories..." class="w-full bg-white border border-[#E2E8F0] rounded-full pl-10 pr-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#006838]/30">
                 </div>
-                <button onclick="document.getElementById('order-lookup-modal').classList.remove('hidden')" class="shrink-0 flex items-center gap-1.5 text-xs font-semibold text-[#006838] bg-[#D8F3E5] hover:bg-[#bfe9d5] rounded-full px-3.5 py-2.5 transition whitespace-nowrap" title="Track your order">&#128230; Track</button>
+                <button onclick="document.getElementById('order-lookup-modal').classList.remove('hidden')" class="shrink-0 flex items-center gap-1 text-xs font-semibold text-[#006838] bg-[#D8F3E5] hover:bg-[#bfe9d5] rounded-full px-2.5 py-2.5 transition" title="Track your order" aria-label="Track your order">&#128230; Track</button>
                 <button id="burger-btn" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu" onclick="toggleMobileMenu()" class="shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-[#D8F3E5] hover:bg-[#bfe9d5] transition" title="Menu" aria-label="Open menu">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="#006838" stroke-width="2" stroke-linecap="round"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
                 </button>
@@ -97,6 +97,8 @@
                 <a href="/about-deliplus/" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">About Deliplus</a>
                 <a href="/shipping-to-uk/" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">Shipping</a>
                 <a href="/returns-refunds/" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">Returns &amp; Refunds</a>
+                <a href="/mercadona-cosmetics-uk/" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">Mercadona Cosmetics</a>
+                <a href="/spanish-cosmetics-uk/" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">Spanish Cosmetics</a>
                 <a href="/faq/" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">FAQ</a>
                 <a href="/contact/" class="block px-5 py-3 text-sm font-medium text-[#1E293B] hover:bg-[#F0FDF4]">Contact</a>
             </nav>
@@ -130,7 +132,7 @@
 </div>
     <footer class="bg-[#065F46] text-emerald-50 text-center text-xs py-6 mt-12">
         <strong>SLU Deliplus UK</strong> · 85 Great Portland St, Harley St, London W1W 7LT, United Kingdom · <a href="mailto:client@deliplus.uk" style="color:#a7f3d0">client@deliplus.uk</a><br>© Deliplus UK · Authentic Spanish cosmetics, shipped worldwide 🌍 · Secure payments by Stripe<br>
-        <span style="opacity:.85">Blog:</span> <a href="/blog/what-is-deliplus/" class="underline" style="color:#a7f3d0">What Is Deliplus</a> · <a href="/blog/where-to-buy-deliplus-cosmetics-in-the-uk/" class="underline" style="color:#a7f3d0">Where to Buy Deliplus in the UK</a> · <a href="/blog/" class="underline" style="color:#a7f3d0">All articles</a>
+        <a href="/mercadona-cosmetics-uk/" class="underline" style="color:#a7f3d0">Mercadona Cosmetics UK</a> · <a href="/spanish-cosmetics-uk/" class="underline" style="color:#a7f3d0">Spanish Cosmetics</a> · <span style="opacity:.85">Blog:</span> <a href="/blog/what-is-deliplus/" class="underline" style="color:#a7f3d0">What Is Deliplus</a> · <a href="/blog/where-to-buy-deliplus-cosmetics-in-the-uk/" class="underline" style="color:#a7f3d0">Where to Buy Deliplus in the UK</a> · <a href="/blog/" class="underline" style="color:#a7f3d0">All articles</a>
     </footer>
 
 
@@ -301,7 +303,7 @@
             document.getElementById('no-results').classList.toggle('hidden', visible > 0);
         }
 
-        function cardHtml(p) {
+        function cardHtml(p, i) { i = i || 0;
             const inWish = wishlist.has(p.id);
             return `
             <div class="dp-card relative bg-white rounded-2xl border border-[#E2E8F0] shadow-sm flex flex-col overflow-hidden" data-category="${p.category}" data-name="${p.name.toLowerCase()}">
@@ -309,7 +311,7 @@
                     <svg class="h-5 w-5 pointer-events-none" fill="${inWish ? '#e11d48' : 'none'}" stroke="${inWish ? '#e11d48' : '#1E293B'}" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
                 </button>
                 <a href="/product/${p.id}" class="block bg-white">
-                    <img src="${p.image}" alt="${p.name} — authentic Deliplus product" loading="lazy" class="w-full h-48 sm:h-56 object-contain p-3">
+                    <img src="${p.image}" alt="${p.name} — authentic Deliplus product" width="400" height="400" loading="${i < 4 ? 'eager' : 'lazy'}" style="background:#f1f5f9" class="w-full h-48 sm:h-56 object-contain p-3">
                 </a>
                 <div class="px-4 pb-4 flex flex-col gap-3 flex-1">
                     <a href="/product/${p.id}" class="text-[13px] leading-snug font-medium text-[#0F172A] hover:text-[#006838] line-clamp-2 min-h-[2.4rem]">${p.name}</a>
@@ -334,7 +336,7 @@
         }
 
         function renderProducts() {
-            document.getElementById('product-grid').innerHTML = products.map(cardHtml).join('');
+            document.getElementById('product-grid').innerHTML = products.map((p, i) => cardHtml(p, i)).join('');
             applyFilters();
             renderWishlistPanel(); /* catalog just arrived — fill wishlist panel with real items */
         }
