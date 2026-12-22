@@ -300,7 +300,7 @@ app.get('/', (req, res, next) => {
 
 app.use(express.json());
 require('./seo')(app, productsData.products, path.join(__dirname, 'public'));
-app.use(express.static(path.join(__dirname, 'public'), { setHeaders: (res, filePath) => { if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache'); } }));
+app.use(express.static(path.join(__dirname, 'public'), { setHeaders: (res, filePath) => { if (filePath.endsWith('.html') || filePath.includes('admin.js')) res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate'); } }));
 
 /* ---- Order status lookup (privacy-safe) ----
  * Requires BOTH the customer email AND the order reference from their receipt/email.
@@ -702,6 +702,7 @@ function adminAuthed(req) {
 }
 
 app.get('/admin', (req, res) => {
+  res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.type('html').send(`<!DOCTYPE html>
 <html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
@@ -773,7 +774,7 @@ th,td{text-align:left;padding:.5rem;border-bottom:1px solid #eef2f7;vertical-ali
 <button id="cm-no" onclick="confirmCancelNo()" style="background:#e2e8f0;color:#1f2937">Нет, оставить</button>
 <button id="cm-yes" onclick="confirmCancelYes()" style="background:#b91c1c">Да, отменить и вернуть деньги</button>
 </div></div></div>
-<script src="/admin.js?v=9" defer></script></body></html>`);
+<script src="/admin.js?v=10" defer></script></body></html>`);
 });
 
 app.post('/admin/api/login', express.json(), (req, res) => {
@@ -1039,8 +1040,7 @@ app.post('/admin/api/set-status', express.json(), async (req, res) => {
     } else {
       refund = await stripe.refunds.create({
         payment_intent: paymentIntent,
-        amount: amountTotal,               /* full paid amount incl. shipping */
-        currency: 'gbp',
+        amount: amountTotal,               /* full paid amount incl. shipping; currency inherited from PI */
         reason: 'requested_by_customer',
         metadata: { order_id: o.orderNo || orderId }
       }, { idempotencyKey: orderId + '_refund' });

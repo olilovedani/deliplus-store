@@ -63,7 +63,7 @@ function render() {
         }).join('') + '</div>' : '')
       + addrBlockHtml(o)
       + (o.status === 'cancelled' ? '<div class="pill c" style="display:inline-block;margin:.4rem 0">Отменён — возврат £' + (o.refund_amount != null ? (o.refund_amount / 100).toFixed(2) : ((o.amount || 0) / 100).toFixed(2)) + ', статус возврата: ' + esc(o.refund_status || 'pending') + (o.refund_id ? ', refund_id: ' + esc(o.refund_id) : '') + (o.refundSkipped ? ' (без возврата: ' + esc(o.refundSkipped) + ')' : '') + '</div>' : '')
-      + (o.cancel_error ? '<div class="cerr"><strong>Ошибка отмены</strong> (' + esc(new Date(o.cancel_error_at || Date.now()).toLocaleString('ru-RU')) + '): ' + esc(o.cancel_error) + ' <button style="background:#fff;border:1px solid #fca5a5;color:#991b1b;padding:.15rem .5rem;font-size:.7rem;border-radius:.4rem;cursor:pointer" onclick="clearCancelError(\'' + o.id + '\')">Закрыть</button></div>' : '')
+      + (function () { const le = localErrGet(o.id); const msg = o.cancel_error || (le && le.message); if (!msg) return ''; const ts = o.cancel_error_at || (le && le.ts); return '<div class="cerr"><strong>Ошибка отмены</strong> (' + esc(new Date(ts || Date.now()).toLocaleString('ru-RU')) + '): ' + esc(msg) + ' <button style="background:#fff;border:1px solid #fca5a5;color:#991b1b;padding:.15rem .5rem;font-size:.7rem;border-radius:.4rem;cursor:pointer" onclick="clearCancelError(\'' + o.id + '\')">Закрыть</button></div>'; })()
       + (o.lastError ? '<div class="err">Ошибка Stripe: ' + esc(o.lastError.message) + '</div>' : '')
       + '<div class="row"><select id="st-' + oid + '" onchange="stChange(\'' + oid + '\')">'
       + '<option value="preparing"' + (o.status !== 'cancelled' && !o.shipped ? ' selected' : '') + '>Подтверждён — готовится к отправке</option>'
@@ -131,6 +131,24 @@ function stChange(id) {
 }
 
 /* ---- Cancel + Stripe refund flow ---- */
+/* Client-side fallback: any failed cancel leaves a persistent error box even if the server could not record it (network drop, unexpected response) */
+function localErrPut(id, msg) {
+    try {
+        const m = JSON.parse(sessionStorage.getItem('dp-cancel-errors') || '{}');
+        m[id] = { message: String(msg).slice(0, 300), ts: Date.now() };
+        sessionStorage.setItem('dp-cancel-errors', JSON.stringify(m));
+    } catch (e) {}
+}
+function localErrGet(id) {
+    try { return JSON.parse(sessionStorage.getItem('dp-cancel-errors') || '{}')[id] || null; } catch (e) { return null; }
+}
+function localErrClear(id) {
+    try {
+        const m = JSON.parse(sessionStorage.getItem('dp-cancel-errors') || '{}');
+        delete m[id];
+        sessionStorage.setItem('dp-cancel-errors', JSON.stringify(m));
+    } catch (e) {}
+}
 let cancelPendingId = null;
 function openCancelModal(id) {
   const o = ORDERS.find(function (x) { return String(x.id) === id; });
@@ -168,23 +186,29 @@ async function doCancelRefund(id) {
     });
     const d = await r.json().catch(function () { return {}; });
     if (r.ok && d.ok) {
+      localErrClear(id);
       el('msg-' + id).innerHTML = '<span class="ok">' + esc(d.message || 'Отменено') + '</span>';
     } else {
+      localErrPut(id, d.error || 'HTTP ' + r.status + ' — неуспешный ответ сервера');
       el('msg-' + id).innerHTML = '<span class="err">' + esc(d.error || ('HTTP ' + r.status)) + '</span>';
     }
-    load(); /* re-render: shows refund info / unchanged status / error in card */
+    load(); /* re-render: server-persisted cancel_error and/or local fallback box */
   } catch (e) {
+    localErrPut(id, 'Сетевой сбой при отмене: ' + String(e).slice(0, 200));
     el('msg-' + id).innerHTML = '<span class="err">Сеть: ' + esc(String(e).slice(0, 80)) + '</span>';
+    load();
   }
 }
 
 async function clearCancelError(id) {
+  localErrClear(id);
   try { await fetch('/admin/api/clear-cancel-error', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: id }) }); } catch (e) {}
   load();
 }
 
 async function save(id) {
   if (el('st-' + id).value === 'cancelled') { confirmCancel(id); return; }
+  if (el('st-' + id).value === 'cancelled') { localErrClear(id); }
   const shipped = el('st-' + id).value === 'shipped';
   const trackEl = el('tr-' + id);
   const tracking = trackEl ? trackEl.value.trim() : '';
