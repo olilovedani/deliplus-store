@@ -251,6 +251,41 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
     }
     default:
       console.log('Unhandled Stripe event:', event.type);
+    case 'charge.refunded': {
+      /* Refund completed -> mark the order refunded (no new refund is created here) */
+      const ch = event.data.object;
+      (async () => {
+        try {
+          const file = path.join(__dirname, 'data', 'orders.json');
+          const arr = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+          const o = arr.find(x => x.paymentIntent === ch.payment_intent || x.refund_id === (ch.refunds && ch.refunds.data && ch.refunds.data[0] && ch.refunds.data[0].id));
+          if (o && o.status === 'cancelled') {
+            o.refund_status = 'succeeded';
+            o.refundedAt = Date.now();
+            require('fs').writeFileSync(file, JSON.stringify(arr, null, 1));
+            console.log('💰 Refund confirmed via webhook:', o.id, o.refund_id);
+          }
+        } catch (e) { console.error('charge.refunded handler:', e.message); }
+      })();
+      break;
+    }
+    case 'refund.updated': {
+      const rf = event.data.object;
+      (async () => {
+        try {
+          const file = path.join(__dirname, 'data', 'orders.json');
+          const arr = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+          const o = arr.find(x => x.refund_id === rf.id || x.paymentIntent === rf.payment_intent);
+          if (o && o.status === 'cancelled') {
+            o.refund_status = rf.status;
+            if (rf.status === 'succeeded') o.refundedAt = Date.now();
+            require('fs').writeFileSync(file, JSON.stringify(arr, null, 1));
+            console.log('Refund status updated via webhook:', o.id, rf.id, rf.status);
+          }
+        } catch (e) { console.error('refund.updated handler:', e.message); }
+      })();
+      break;
+    }
   }
   res.json({ received: true });
 });
@@ -332,7 +367,7 @@ app.get('/api/recent-orders', async (req, res) => {
       push({ ts: o.ts, product: o.product, pid: o.pid, image: o.image });
     }
     for (const o of allOrders) {
-      if (!o || o.paymentStatus === 'refunded') continue;
+      if (!o || o.paymentStatus === 'refunded' || o.status === 'cancelled') continue;
       const line = (o.lines && o.lines[0]) || null;
       const cc = o.addr ? String(o.addr.country || '').toUpperCase() : '';
       push({ order: o.id, ts: o.ts, product: line ? line.name : (String(o.items || '').split(';')[0].trim() || 'a Deliplus product'), pid: line ? line.pid : null, image: line ? line.image : '' });
@@ -686,7 +721,7 @@ table{width:100%;border-collapse:collapse;font-size:.82rem}
 th,td{text-align:left;padding:.5rem;border-bottom:1px solid #eef2f7;vertical-align:top}
 .row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
 .pill{background:#d1fae5;color:#065f46;border-radius:.5rem;padding:.15rem .5rem;font-size:.72rem;font-weight:700}
-.pill.s{background:#fef3c7;color:#92400e}.lines{margin:.5rem 0}.line{display:flex;align-items:center;gap:.5rem;padding:.25rem 0;font-size:.82rem}.line img{width:2.4rem;height:2.4rem;object-fit:contain;border:1px solid #eef2f7;border-radius:.4rem;background:#fff}.line b{margin-left:auto}
+.pill.s{background:#fef3c7;color:#92400e}.pill.c{background:#fee2e2;color:#991b1b}.lines{margin:.5rem 0}.line{display:flex;align-items:center;gap:.5rem;padding:.25rem 0;font-size:.82rem}.line img{width:2.4rem;height:2.4rem;object-fit:contain;border:1px solid #eef2f7;border-radius:.4rem;background:#fff}.line b{margin-left:auto}
 #logout{background:#e2e8f0;color:#1f2937}
 </style></head><body><div class="wrap">
 <div id="login-view">
@@ -929,21 +964,106 @@ app.get('/admin/api/costs', (req, res) => {
   res.json(Object.values(CATALOG).map(p => ({ id: p.id, name: p.name, basePriceEur: p.basePriceEur, costGbp: p.costGbp != null ? p.costGbp : null })).sort((a, b) => String(a.name).localeCompare(String(b.name))));
 });
 
-app.post('/admin/api/set-status', express.json(), (req, res) => {
+/* Owner notification helper (same FormSubmit ajax relay as the order webhook) */
+function notifyOwner(subject, text) {
+  if (MOCK_STRIPE) return;
+  const payload = JSON.stringify({ name: 'deliplus.uk admin', _subject: subject, _template: 'box', message: text });
+  const rq = require('https').request({
+    hostname: 'formsubmit.co', path: '/ajax/deliplus.uk@gmail.com', method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) }
+  }, res => res.resume());
+  rq.on('error', () => {});
+  rq.end(payload);
+}
+
+/* Cancel + full refund in Stripe. Refund runs SERVER-SIDE with an idempotency key
+ * ([orderId]_refund) so a double click / retry / network hiccup cannot refund twice. */
+app.post('/admin/api/set-status', express.json(), async (req, res) => {
   if (!adminAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
-  const { orderId, shipped, tracking } = req.body || {};
+  const { orderId, shipped, tracking, action } = req.body || {};
   const track = String(tracking || '').trim().slice(0, 40).replace(/[<>]/g, '');
-  if (typeof shipped !== 'boolean' || !/^cs_(test|live)_[A-Za-z0-9]+$/.test(String(orderId))) return res.status(400).json({ error: 'Bad request' });
+  if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(String(orderId))) return res.status(400).json({ error: 'Bad request' });
+  const file = path.join(__dirname, 'data', 'orders.json');
   try {
-    const file = path.join(__dirname, 'data', 'orders.json');
     let arr = JSON.parse(require('fs').readFileSync(file, 'utf8'));
     const o = arr.find(x => x.id === orderId);
     if (!o) return res.status(404).json({ error: 'Заказ не найден' });
-    o.shipped = shipped;
-    o.tracking = track;
+
+    /* ---------- legacy path: prepare <-> shipped ---------- */
+    if (action !== 'cancel') {
+      if (typeof shipped !== 'boolean') return res.status(400).json({ error: 'Bad request' });
+      if (o.status === 'cancelled') return res.status(409).json({ error: 'Заказ отменён — статус изменить нельзя' });
+      o.shipped = shipped;
+      o.tracking = track;
+      require('fs').writeFileSync(file, JSON.stringify(arr, null, 1));
+      return res.json({ ok: true, orderId, shipped });
+    }
+
+    /* ---------- cancel + refund ---------- */
+    if (o.status === 'cancelled') return res.json({ ok: true, noop: true, message: 'Заказ уже отменён — повторное действие не требуется' });
+    if (o.refund_id) return res.json({ ok: true, noop: true, message: 'Возврат уже запущен', refund_id: o.refund_id, refund_status: o.refund_status });
+
+    /* unpaid / payment not succeeded -> cancel WITHOUT refund */
+    let paymentIntent = o.paymentIntent || null;
+    let amountTotal = o.amount;
+    if (!MOCK_STRIPE) {
+      const sess = await stripe.checkout.sessions.retrieve(orderId);
+      paymentIntent = sess.payment_intent || paymentIntent;
+      amountTotal = sess.amount_total;
+      if (sess.payment_status !== 'paid') {
+        o.status = 'cancelled';
+        o.cancelledAt = Date.now();
+        o.cancelledBy = 'admin';
+        o.refundSkipped = 'payment_not_completed';
+        require('fs').writeFileSync(file, JSON.stringify(arr, null, 1));
+        console.log('Order cancelled WITHOUT refund (payment not completed):', orderId);
+        return res.json({ ok: true, noRefund: true, message: 'Возврат не нужен: платёж не завершён. Заказ переведён в «Отменён».' });
+      }
+    }
+
+    /* full refund incl. delivery, GBP, idempotent */
+    let refund;
+    if (MOCK_STRIPE) {
+      refund = { id: 're_mock_' + orderId.slice(-8), status: 'succeeded', amount: amountTotal };
+      console.warn('MOCK refund for', orderId);
+    } else {
+      refund = await stripe.refunds.create({
+        payment_intent: paymentIntent,
+        amount: amountTotal,               /* full paid amount incl. shipping */
+        currency: 'gbp',
+        reason: 'requested_by_customer',
+        metadata: { order_id: o.orderNo || orderId }
+      }, { idempotency_key: orderId + '_refund' });
+    }
+
+    o.status = 'cancelled';
+    o.cancelledAt = Date.now();
+    o.cancelledBy = 'admin';
+    o.refund_id = refund.id;
+    o.refund_status = refund.status;       /* pending | succeeded | failed */
+    o.refund_amount = refund.amount;
+    o.refund_currency = 'gbp';
+    if (refund.status === 'succeeded') o.refundedAt = Date.now();
     require('fs').writeFileSync(file, JSON.stringify(arr, null, 1));
-    res.json({ ok: true, orderId, shipped });
-  } catch (e) { res.status(500).json({ error: 'Не удалось сохранить' }); }
+    console.log('Order CANCELLED + refund launched:', orderId, '| refund:', refund.id, refund.status, refund.amount, 'pence');
+
+    notifyOwner('Refund initiated — order ' + (o.orderNo || orderId),
+      'Order: ' + (o.orderNo || orderId) + '\nRefund: £' + (refund.amount / 100).toFixed(2) + ' GBP\nRefund status: ' + refund.status + '\nRefund ID: ' + refund.id + '\nCustomer: ' + (o.email || '') + '\n\nStripe also emails the refund receipt to the customer automatically. Allow 5–10 business days for the bank to credit it.');
+
+    return res.json({ ok: true, cancelled: true, refund_id: refund.id, refund_status: refund.status, refund_amount: refund.amount });
+  } catch (e) {
+    /* Stripe error: status must NOT change; surface the error to the admin card + order log */
+    console.error('Cancel/refund error:', orderId, e.message);
+    try {
+      const arr = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+      const o = arr.find(x => x.id === orderId);
+      if (o && o.status !== 'cancelled') {
+        o.lastError = { ts: Date.now(), action: 'cancel', message: String(e.message).slice(0, 300) };
+        require('fs').writeFileSync(file, JSON.stringify(arr, null, 1));
+      }
+    } catch (_) {}
+    return res.status(502).json({ error: 'Stripe: ' + e.message });
+  }
 });
 
 /* ---- Lightweight event counter (no PII) ----

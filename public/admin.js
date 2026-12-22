@@ -35,16 +35,26 @@ function esc(s) {
 
 function render() {
   const q = el('q').value.trim().toLowerCase();
+  const f = (el('f') && el('f').value) || 'all';
   const rows = ORDERS.filter(function (o) {
+    const st = o.status === 'cancelled' ? 'cancelled' : (o.shipped ? 'shipped' : 'preparing');
+    if (f !== 'all' && f !== st) return false;
     return !q || (o.id + ' ' + o.email + ' ' + o.name + ' ' + o.city + ' ' + (o.address || '')).toLowerCase().includes(q);
   });
+  if (!el('f')) {
+    const sel = document.createElement('select');
+    sel.id = 'f'; sel.style.maxWidth = '16rem'; sel.style.marginBottom = '.6rem';
+    sel.innerHTML = '<option value="all">Все статусы</option><option value="preparing">Подтверждён</option><option value="shipped">Отправлен</option><option value="cancelled">Отменён</option>';
+    sel.onchange = render;
+    el('q').parentNode.insertBefore(sel, el('q').nextSibling);
+  }
   el('orders').innerHTML = rows.map(function (o) {
     const oid = String(o.id);
     return '<div class="card"><div class="row" style="justify-content:space-between">'
       + '<div><strong>' + esc(o.orderNo || oid) + '</strong><br><span class="muted">'
       + new Date(o.ts).toLocaleDateString('ru-RU') + ' · ' + esc(o.name || '') + (o.city ? ' · ' + esc(o.city) : '') + ' · ' + esc(o.email) + '</span></div>'
       + '<div style="text-align:right"><strong>' + (o.amount ? (o.amount / 100).toFixed(2) + ' ' + String(o.currency || 'gbp').toUpperCase() : '') + '</strong><br>'
-      + (o.shipped ? '<span class="pill s">Отправлен</span>' : '<span class="pill">Подтверждён</span>') + '</div></div>'
+      + (o.status === 'cancelled' ? '<span class="pill c">Отменён</span>' : (o.shipped ? '<span class="pill s">Отправлен</span>' : '<span class="pill">Подтверждён</span>')) + '</div></div>'
       + ((o.lines && o.lines.length) ? '<div style="margin:.5rem 0">' + o.lines.map(function (l) {
           const im = l.image || '/img/jalea-real-nad-collagen-set.webp';
           return '<div style="display:flex;align-items:center;gap:.5rem;padding:.25rem 0;font-size:.82rem">'
@@ -52,9 +62,12 @@ function render() {
             + '<span style="flex:1">' + esc(l.name) + ' × ' + l.qty + '</span><b>£' + (l.price != null ? l.price.toFixed(2) : '') + '</b></div>';
         }).join('') + '</div>' : '')
       + addrBlockHtml(o)
+      + (o.status === 'cancelled' ? '<div class="pill c" style="display:inline-block;margin:.4rem 0">Отменён — возврат £' + (o.refund_amount != null ? (o.refund_amount / 100).toFixed(2) : ((o.amount || 0) / 100).toFixed(2)) + ', статус возврата: ' + esc(o.refund_status || 'pending') + (o.refund_id ? ', refund_id: ' + esc(o.refund_id) : '') + (o.refundSkipped ? ' (без возврата: ' + esc(o.refundSkipped) + ')' : '') + '</div>' : '')
+      + (o.lastError ? '<div class="err">Ошибка Stripe: ' + esc(o.lastError.message) + '</div>' : '')
       + '<div class="row"><select id="st-' + oid + '" onchange="stChange(\'' + oid + '\')">'
-      + '<option value="preparing"' + (!o.shipped ? ' selected' : '') + '>Подтверждён — готовится к отправке</option>'
-      + '<option value="shipped"' + (o.shipped ? ' selected' : '') + '>Отправлен</option>'
+      + '<option value="preparing"' + (o.status !== 'cancelled' && !o.shipped ? ' selected' : '') + '>Подтверждён — готовится к отправке</option>'
+      + '<option value="shipped"' + (o.status !== 'cancelled' && o.shipped ? ' selected' : '') + '>Отправлен</option>'
+      + '<option value="cancelled"' + (o.status === 'cancelled' ? ' selected' : '') + '>Отменён</option>'
       + '</select>'
       + '<input id="tr-' + oid + '" placeholder="Трек-номер (Royal Mail, Evri…)" value="' + esc(o.tracking || '') + '" style="margin-bottom:0;max-width:12rem;' + (o.shipped ? '' : 'display:none') + '">'
       + '<button onclick="save(\'' + oid + '\')">Сохранить</button> <span id="msg-' + oid + '"></span></div></div>';
@@ -110,11 +123,46 @@ function copyAddr(id) {
 }
 
 function stChange(id) {
-  const shipped = el('st-' + id).value === 'shipped';
+  const val = el('st-' + id).value;
+  if (val === 'cancelled') { confirmCancel(id); return; }
+  const shipped = val === 'shipped';
   el('tr-' + id).style.display = shipped ? '' : 'none';
 }
 
+/* ---- Cancel + Stripe refund flow ---- */
+function confirmCancel(id) {
+  const o = ORDERS.find(function (x) { return String(x.id) === id; });
+  const num = o ? (o.orderNo || id) : id;
+  const amt = o && o.amount ? '£' + (o.amount / 100).toFixed(2) : '';
+  const shippedWarn = o && o.shipped ? '\n\nВнимание: заказ уже отмечен как отправленный.' : '';
+  if (!confirm('Отменить заказ № ' + num + ' и вернуть ' + amt + ' покупателю в Stripe?\nВозврат нельзя отменить.' + shippedWarn)) {
+    el('st-' + id).value = o && o.shipped ? 'shipped' : 'preparing';
+    el('tr-' + id).style.display = o && o.shipped ? '' : 'none';
+    return;
+  }
+  doCancelRefund(id);
+}
+async function doCancelRefund(id) {
+  el('msg-' + id).innerHTML = '<span class="muted">Запуск возврата…</span>';
+  try {
+    const r = await fetch('/admin/api/set-status', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId: id, action: 'cancel' })
+    });
+    const d = await r.json().catch(function () { return {}; });
+    if (r.ok && d.ok) {
+      el('msg-' + id).innerHTML = '<span class="ok">' + esc(d.message || 'Отменено') + '</span>';
+    } else {
+      el('msg-' + id).innerHTML = '<span class="err">' + esc(d.error || ('HTTP ' + r.status)) + '</span>';
+    }
+    load(); /* re-render: shows refund info / unchanged status / error in card */
+  } catch (e) {
+    el('msg-' + id).innerHTML = '<span class="err">Сеть: ' + esc(String(e).slice(0, 80)) + '</span>';
+  }
+}
+
 async function save(id) {
+  if (el('st-' + id).value === 'cancelled') { confirmCancel(id); return; }
   const shipped = el('st-' + id).value === 'shipped';
   const trackEl = el('tr-' + id);
   const tracking = trackEl ? trackEl.value.trim() : '';
