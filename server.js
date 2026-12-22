@@ -795,6 +795,7 @@ app.post('/admin/api/logout', (req, res) => {
   res.json({ ok: true });
 });
 app.get('/admin/api/orders', async (req, res) => {
+  res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
   if (!adminAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
   try {
     const arr = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'orders.json'), 'utf8'));
