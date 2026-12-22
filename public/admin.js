@@ -64,14 +64,21 @@ function render() {
       + addrBlockHtml(o)
       + (o.status === 'cancelled' ? '<div class="pill c" style="display:inline-block;margin:.4rem 0">Отменён — возврат £' + (o.refund_amount != null ? (o.refund_amount / 100).toFixed(2) : ((o.amount || 0) / 100).toFixed(2)) + ', статус возврата: ' + esc(o.refund_status || 'pending') + (o.refund_id ? ', refund_id: ' + esc(o.refund_id) : '') + (o.refundSkipped ? ' (без возврата: ' + esc(o.refundSkipped) + ')' : '') + '</div>' : '')
       + (function () { const le = localErrGet(o.id); const msg = o.cancel_error || (le && le.message); if (!msg) return ''; const ts = o.cancel_error_at || (le && le.ts); return '<div class="cerr"><strong>Ошибка отмены</strong> (' + esc(new Date(ts || Date.now()).toLocaleString('ru-RU')) + '): ' + esc(msg) + ' <button style="background:#fff;border:1px solid #fca5a5;color:#991b1b;padding:.15rem .5rem;font-size:.7rem;border-radius:.4rem;cursor:pointer" onclick="clearCancelError(\'' + o.id + '\')">Закрыть</button></div>'; })()
+      + (o.shipped && o.status !== 'cancelled' ? '<div style="font-size:.8rem;margin:.3rem 0">Отправлен: ' + (o.shipped_at ? new Date(o.shipped_at).toLocaleDateString('ru-RU', { timeZone: 'Europe/Madrid' }) : '—') + ' · ' + (o.carrier === 'royal-mail' ? 'Royal Mail' : 'Correos') + (o.tracking ? ' · трек: ' + esc(o.tracking) : ' · без трек-номера') + '</div>' : '')
       + (o.lastError ? '<div class="err">Ошибка Stripe: ' + esc(o.lastError.message) + '</div>' : '')
       + '<div class="row"><select id="st-' + oid + '" onchange="stChange(\'' + oid + '\')">'
       + '<option value="preparing"' + (o.status !== 'cancelled' && !o.shipped ? ' selected' : '') + '>Подтверждён — готовится к отправке</option>'
       + '<option value="shipped"' + (o.status !== 'cancelled' && o.shipped ? ' selected' : '') + '>Отправлен</option>'
       + '<option value="cancelled"' + (o.status === 'cancelled' ? ' selected' : '') + '>Отменён</option>'
       + '</select>'
-      + '<input id="tr-' + oid + '" placeholder="Трек-номер (Royal Mail, Evri…)" value="' + esc(o.tracking || '') + '" style="margin-bottom:0;max-width:12rem;' + (o.shipped ? '' : 'display:none') + '">'
-      + '<button onclick="save(\'' + oid + '\')">Сохранить</button> <span id="msg-' + oid + '"></span></div></div>';
+      + '<div id="ship-' + oid + '" style="' + (o.shipped && o.status !== 'cancelled' ? 'display:flex;gap:.4rem;flex-wrap:wrap;align-items:center' : 'display:none') + '">'
+      + '<select id="car-' + oid + '" onchange="carChange(\'' + oid + '\')">'
+      + '<option value="correos"' + (o.carrier !== 'royal-mail' ? ' selected' : '') + '>Correos</option>'
+      + '<option value="royal-mail"' + (o.carrier === 'royal-mail' ? ' selected' : '') + '>Royal Mail</option></select>'
+      + '<input type="date" id="sd-' + oid + '" value="' + (o.shipped_at ? new Date(o.shipped_at).toISOString().slice(0, 10) : '') + '" style="margin-bottom:0">'
+      + '<input id="tr-' + oid + '" placeholder="' + ((o.carrier === 'royal-mail') ? 'Трек-номер (Royal Mail)' : 'Трек-номер (Correos)') + '" value="' + esc(o.tracking || '') + '" style="margin-bottom:0;max-width:12rem">'
+      + '</div>'
+      + '<button onclick="save(\'' + oid + '\')">Сохранить</button> <button onclick="saveNoTrack(\'' + oid + '\')">Отправлено без трек-номера</button> <span id="msg-' + oid + '"></span></div></div>';
   }).join('') || '<p class="muted">Заказов пока нет.</p>';
 }
 
@@ -126,8 +133,16 @@ function copyAddr(id) {
 function stChange(id) {
   const val = el('st-' + id).value;
   if (val === 'cancelled') { confirmCancel(id); return; }
-  const shipped = val === 'shipped';
-  el('tr-' + id).style.display = shipped ? '' : 'none';
+  const shipRow = el('ship-' + id);
+  if (shipRow) shipRow.style.display = val === 'shipped' ? 'flex' : 'none';
+  if (val === 'shipped') {
+    const sd = el('sd-' + id);
+    if (sd && !sd.value) { const n = new Date(); sd.value = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); }
+  }
+}
+function carChange(id) {
+  const c = el('car-' + id).value;
+  el('tr-' + id).placeholder = c === 'royal-mail' ? 'Трек-номер (Royal Mail)' : 'Трек-номер (Correos)';
 }
 
 /* ---- Cancel + Stripe refund flow ---- */
@@ -206,16 +221,21 @@ async function clearCancelError(id) {
   load();
 }
 
-async function save(id) {
+async function saveNoTrack(id) { save(id, true); }
+async function save(id, noTrack) {
   if (el('st-' + id).value === 'cancelled') { confirmCancel(id); return; }
   if (el('st-' + id).value === 'cancelled') { localErrClear(id); }
   const shipped = el('st-' + id).value === 'shipped';
   const trackEl = el('tr-' + id);
-  const tracking = trackEl ? trackEl.value.trim() : '';
+  let tracking = trackEl ? trackEl.value.trim() : '';
+  if (noTrack) tracking = '';
+  const carrier = el('car-' + id) ? el('car-' + id).value : 'correos';
+  const sdEl = el('sd-' + id);
+  const shippedAt = sdEl && sdEl.value ? sdEl.value : '';
   const r = await fetch('/admin/api/set-status', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ orderId: id, shipped: shipped, tracking: tracking })
+    body: JSON.stringify({ orderId: id, shipped: shipped, tracking: tracking, carrier: carrier, shippedAt: shippedAt })
   });
   const d = await r.json().catch(function () { return {}; });
   el('msg-' + id).innerHTML = (r.ok && d.ok) ? '<span class="ok">Сохранено</span>' : '<span class="err">Ошибка</span>';

@@ -774,7 +774,7 @@ th,td{text-align:left;padding:.5rem;border-bottom:1px solid #eef2f7;vertical-ali
 <button id="cm-no" onclick="confirmCancelNo()" style="background:#e2e8f0;color:#1f2937">Нет, оставить</button>
 <button id="cm-yes" onclick="confirmCancelYes()" style="background:#b91c1c">Да, отменить и вернуть деньги</button>
 </div></div></div>
-<script src="/admin.js?v=10" defer></script></body></html>`);
+<script src="/admin.js?v=11" defer></script></body></html>`);
 });
 
 app.post('/admin/api/login', express.json(), (req, res) => {
@@ -836,7 +836,7 @@ app.get('/admin/api/orders', async (req, res) => {
       }
       if (dirty) { try { require('fs').writeFileSync(path.join(__dirname, 'data', 'orders.json'), JSON.stringify(arr, null, 1)); } catch (_) {} }
     }
-    res.json(arr.map(o => ({ id: o.id, orderNo: o.receiptNumber ? '#' + o.receiptNumber : ('DP-' + String(o.id).slice(-8).toUpperCase()), email: o.email, name: o.name, city: o.city, address: o.address || '', phone: o.phone || '', addr: o.addr || null, amount: o.amount, currency: o.currency, items: o.items, lines: o.lines || [], tracking: o.tracking || '', shipped: !!o.shipped, status: o.status || null, refund_id: o.refund_id || null, refund_status: o.refund_status || null, refund_amount: o.refund_amount != null ? o.refund_amount : null, refund_currency: o.refund_currency || null, cancel_error: o.cancel_error || null, cancel_error_at: o.cancel_error_at || null, ts: o.ts })));
+    res.json(arr.map(o => ({ id: o.id, orderNo: o.receiptNumber ? '#' + o.receiptNumber : ('DP-' + String(o.id).slice(-8).toUpperCase()), email: o.email, name: o.name, city: o.city, address: o.address || '', phone: o.phone || '', addr: o.addr || null, amount: o.amount, currency: o.currency, items: o.items, lines: o.lines || [], tracking: o.tracking || '', shipped: !!o.shipped, status: o.status || null, refund_id: o.refund_id || null, refund_status: o.refund_status || null, refund_amount: o.refund_amount != null ? o.refund_amount : null, refund_currency: o.refund_currency || null, cancel_error: o.cancel_error || null, cancel_error_at: o.cancel_error_at || null, shipped_at: o.shipped_at || null, carrier: o.carrier || null, ts: o.ts })));
   } catch (_) { res.json([]); }
 });
 /* ---- Business tab: profit = revenue - purchase cost - delivery - Stripe fee ---- */
@@ -1005,8 +1005,19 @@ app.post('/admin/api/set-status', express.json(), async (req, res) => {
     if (action !== 'cancel') {
       if (typeof shipped !== 'boolean') return res.status(400).json({ error: 'Bad request' });
       if (o.status === 'cancelled') return res.status(409).json({ error: 'Заказ отменён — статус изменить нельзя' });
+      const carrier = (req.body && req.body.carrier === 'royal-mail') ? 'royal-mail' : 'correos';
+      let shippedAtMs = null;
+      if (req.body && req.body.shippedAt) {
+        const d = new Date(req.body.shippedAt);
+        if (!isNaN(d.getTime())) shippedAtMs = d.getTime();
+      }
       o.shipped = shipped;
       o.tracking = track;
+      if (shipped) {
+        o.carrier = carrier;                 /* 'correos' | 'royal-mail' */
+        if (shippedAtMs) o.shipped_at = shippedAtMs;          /* owner-edited date wins */
+        else if (!o.shipped_at) o.shipped_at = Date.now();    /* first transition: auto now */
+      }
       require('fs').writeFileSync(file, JSON.stringify(arr, null, 1));
       return res.json({ ok: true, orderId, shipped });
     }
