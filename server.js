@@ -836,7 +836,7 @@ app.get('/admin/api/orders', async (req, res) => {
       }
       if (dirty) { try { require('fs').writeFileSync(path.join(__dirname, 'data', 'orders.json'), JSON.stringify(arr, null, 1)); } catch (_) {} }
     }
-    res.json(arr.map(o => ({ id: o.id, orderNo: o.receiptNumber ? '#' + o.receiptNumber : ('DP-' + String(o.id).slice(-8).toUpperCase()), email: o.email, name: o.name, city: o.city, address: o.address || '', phone: o.phone || '', addr: o.addr || null, amount: o.amount, currency: o.currency, items: o.items, lines: o.lines || [], tracking: o.tracking || '', shipped: !!o.shipped, ts: o.ts })));
+    res.json(arr.map(o => ({ id: o.id, orderNo: o.receiptNumber ? '#' + o.receiptNumber : ('DP-' + String(o.id).slice(-8).toUpperCase()), email: o.email, name: o.name, city: o.city, address: o.address || '', phone: o.phone || '', addr: o.addr || null, amount: o.amount, currency: o.currency, items: o.items, lines: o.lines || [], tracking: o.tracking || '', shipped: !!o.shipped, status: o.status || null, refund_id: o.refund_id || null, refund_status: o.refund_status || null, refund_amount: o.refund_amount != null ? o.refund_amount : null, refund_currency: o.refund_currency || null, cancel_error: o.cancel_error || null, cancel_error_at: o.cancel_error_at || null, ts: o.ts })));
   } catch (_) { res.json([]); }
 });
 /* ---- Business tab: profit = revenue - purchase cost - delivery - Stripe fee ---- */
