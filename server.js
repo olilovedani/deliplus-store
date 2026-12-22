@@ -981,10 +981,16 @@ app.get('/admin/api/costs', (req, res) => {
 let _mailer = null;
 function getMailer() {
   if (_mailer !== null) return _mailer;
-  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) { _mailer = false; return null; }
+  const u = process.env.GMAIL_USER;
+  const cid = process.env.GMAIL_CLIENT_ID, csec = process.env.GMAIL_CLIENT_SECRET, rtok = process.env.GMAIL_REFRESH_TOKEN, appPass = process.env.GMAIL_APP_PASSWORD;
+  if (!u || !(appPass || (cid && csec && rtok))) { _mailer = false; return null; }
   try {
     const nodemailer = require('nodemailer');
-    _mailer = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD } });
+    /* Preferred: Gmail OAuth2 (no 2-Step Verification needed). Fallback: App Password. */
+    const auth = (cid && csec && rtok)
+      ? { type: 'OAuth2', user: u, clientId: cid, clientSecret: csec, refreshToken: rtok }
+      : { user: u, pass: appPass };
+    _mailer = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth });
     return _mailer;
   } catch (e) { console.error('Mailer init error:', e.message); _mailer = false; return null; }
 }
@@ -998,7 +1004,7 @@ function markOrderField(orderId, field) {
 }
 function sendBuyerEmail(orderId, to, subject, text, sentField) {
   const t = getMailer();
-  if (!t) { console.warn('Buyer email SKIPPED (GMAIL_USER/GMAIL_APP_PASSWORD not configured in .env):', orderId, sentField); return; }
+  if (!t) { console.warn('Buyer email SKIPPED (no mailer credentials in .env — need GMAIL_USER + GMAIL_CLIENT_ID/GMAIL_CLIENT_SECRET/GMAIL_REFRESH_TOKEN):', orderId, sentField); return; }
   if (!to) { console.warn('Buyer email SKIPPED (no customer email):', orderId); return; }
   t.sendMail({ from: '"Deliplus UK" <' + process.env.GMAIL_USER + '>', to, subject, text })
     .then(() => { console.log('Buyer email sent:', orderId, sentField, '->', to); markOrderField(orderId, sentField); })
