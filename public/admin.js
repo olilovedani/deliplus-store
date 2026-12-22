@@ -63,6 +63,7 @@ function render() {
         }).join('') + '</div>' : '')
       + addrBlockHtml(o)
       + (o.status === 'cancelled' ? '<div class="pill c" style="display:inline-block;margin:.4rem 0">Отменён — возврат £' + (o.refund_amount != null ? (o.refund_amount / 100).toFixed(2) : ((o.amount || 0) / 100).toFixed(2)) + ', статус возврата: ' + esc(o.refund_status || 'pending') + (o.refund_id ? ', refund_id: ' + esc(o.refund_id) : '') + (o.refundSkipped ? ' (без возврата: ' + esc(o.refundSkipped) + ')' : '') + '</div>' : '')
+      + (o.cancel_error ? '<div class="cerr"><strong>Ошибка отмены</strong> (' + esc(new Date(o.cancel_error_at || Date.now()).toLocaleString('ru-RU')) + '): ' + esc(o.cancel_error) + ' <button style="background:#fff;border:1px solid #fca5a5;color:#991b1b;padding:.15rem .5rem;font-size:.7rem;border-radius:.4rem;cursor:pointer" onclick="clearCancelError(\'' + o.id + '\')">Закрыть</button></div>' : '')
       + (o.lastError ? '<div class="err">Ошибка Stripe: ' + esc(o.lastError.message) + '</div>' : '')
       + '<div class="row"><select id="st-' + oid + '" onchange="stChange(\'' + oid + '\')">'
       + '<option value="preparing"' + (o.status !== 'cancelled' && !o.shipped ? ' selected' : '') + '>Подтверждён — готовится к отправке</option>'
@@ -130,17 +131,33 @@ function stChange(id) {
 }
 
 /* ---- Cancel + Stripe refund flow ---- */
-function confirmCancel(id) {
+let cancelPendingId = null;
+function openCancelModal(id) {
   const o = ORDERS.find(function (x) { return String(x.id) === id; });
   const num = o ? (o.orderNo || id) : id;
   const amt = o && o.amount ? '£' + (o.amount / 100).toFixed(2) : '';
-  const shippedWarn = o && o.shipped ? '\n\nВнимание: заказ уже отмечен как отправленный.' : '';
-  if (!confirm('Отменить заказ № ' + num + ' и вернуть ' + amt + ' покупателю в Stripe?\nВозврат нельзя отменить.' + shippedWarn)) {
-    el('st-' + id).value = o && o.shipped ? 'shipped' : 'preparing';
-    el('tr-' + id).style.display = o && o.shipped ? '' : 'none';
-    return;
-  }
-  doCancelRefund(id);
+  cancelPendingId = id;
+  el('cm-text').textContent = 'Отменить заказ № ' + num + ' и вернуть ' + amt + ' покупателю в Stripe?';
+  const w = el('cm-warn');
+  if (o && o.shipped) { w.textContent = 'Внимание: заказ уже отмечен как отправленный.'; w.style.display = 'block'; }
+  else { w.textContent = ''; w.style.display = 'none'; }
+  el('cancel-modal').style.display = 'flex';
+}
+function confirmCancel(id) { openCancelModal(id); }
+function confirmCancelYes() {
+  el('cancel-modal').style.display = 'none';
+  const id = cancelPendingId; cancelPendingId = null;
+  if (id) doCancelRefund(id);
+}
+function confirmCancelNo() {
+  el('cancel-modal').style.display = 'none';
+  const id = cancelPendingId; cancelPendingId = null;
+  if (!id) return;
+  const o = ORDERS.find(function (x) { return String(x.id) === id; });
+  const st = el('st-' + id);
+  if (st) st.value = o && o.shipped ? 'shipped' : 'preparing';
+  const tr = el('tr-' + id);
+  if (tr) tr.style.display = o && o.shipped ? '' : 'none';
 }
 async function doCancelRefund(id) {
   el('msg-' + id).innerHTML = '<span class="muted">Запуск возврата…</span>';
@@ -159,6 +176,11 @@ async function doCancelRefund(id) {
   } catch (e) {
     el('msg-' + id).innerHTML = '<span class="err">Сеть: ' + esc(String(e).slice(0, 80)) + '</span>';
   }
+}
+
+async function clearCancelError(id) {
+  try { await fetch('/admin/api/clear-cancel-error', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: id }) }); } catch (e) {}
+  load();
 }
 
 async function save(id) {

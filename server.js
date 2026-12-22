@@ -721,7 +721,7 @@ table{width:100%;border-collapse:collapse;font-size:.82rem}
 th,td{text-align:left;padding:.5rem;border-bottom:1px solid #eef2f7;vertical-align:top}
 .row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
 .pill{background:#d1fae5;color:#065f46;border-radius:.5rem;padding:.15rem .5rem;font-size:.72rem;font-weight:700}
-.pill.s{background:#fef3c7;color:#92400e}.pill.c{background:#fee2e2;color:#991b1b}.lines{margin:.5rem 0}.line{display:flex;align-items:center;gap:.5rem;padding:.25rem 0;font-size:.82rem}.line img{width:2.4rem;height:2.4rem;object-fit:contain;border:1px solid #eef2f7;border-radius:.4rem;background:#fff}.line b{margin-left:auto}
+.pill.s{background:#fef3c7;color:#92400e}.pill.c{background:#fee2e2;color:#991b1b}.cerr{background:#fee2e2;color:#991b1b;border:1px solid #fecaca;border-radius:.5rem;padding:.5rem .6rem;margin:.4rem 0;font-size:.78rem;line-height:1.4}.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;z-index:99}.modal-box{background:#fff;border-radius:1rem;max-width:26rem;width:92%;padding:1.2rem;box-shadow:0 20px 40px rgba(0,0,0,.25)}.lines{margin:.5rem 0}.line{display:flex;align-items:center;gap:.5rem;padding:.25rem 0;font-size:.82rem}.line img{width:2.4rem;height:2.4rem;object-fit:contain;border:1px solid #eef2f7;border-radius:.4rem;background:#fff}.line b{margin-left:auto}
 #logout{background:#e2e8f0;color:#1f2937}
 </style></head><body><div class="wrap">
 <div id="login-view">
@@ -763,7 +763,17 @@ th,td{text-align:left;padding:.5rem;border-bottom:1px solid #eef2f7;vertical-ali
 <p class="muted">Часовой пояс — UTC (дата события = дата по серверу). Счётчик работает с 13 декабря 2026: считаются клики «Add to basket» и добавления в вишлист; снятие сердечка не считается. Клик по товару общий для обоих типов — у товара с 2 кликами один из них может быть вишлистом.</p>
 </div>
 </div></div>
-<script src="/admin.js?v=8" defer></script></body></html>`);
+<div id="cancel-modal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
+<div class="modal-box">
+<h3 style="color:#991b1b;margin:0 0 .6rem;font-size:1.05rem">Отмена заказа и возврат</h3>
+<p id="cm-text" style="font-size:.92rem;margin:0 0 .5rem"></p>
+<p id="cm-warn" style="color:#b45309;font-size:.85rem;margin:0 0 .5rem;display:none"></p>
+<p class="muted" style="margin:0 0 1rem">Возврат нельзя отменить.</p>
+<div class="row" style="justify-content:flex-end">
+<button id="cm-no" onclick="confirmCancelNo()" style="background:#e2e8f0;color:#1f2937">Нет, оставить</button>
+<button id="cm-yes" onclick="confirmCancelYes()" style="background:#b91c1c">Да, отменить и вернуть деньги</button>
+</div></div></div>
+<script src="/admin.js?v=9" defer></script></body></html>`);
 });
 
 app.post('/admin/api/login', express.json(), (req, res) => {
@@ -1033,7 +1043,7 @@ app.post('/admin/api/set-status', express.json(), async (req, res) => {
         currency: 'gbp',
         reason: 'requested_by_customer',
         metadata: { order_id: o.orderNo || orderId }
-      }, { idempotency_key: orderId + '_refund' });
+      }, { idempotencyKey: orderId + '_refund' });
     }
 
     o.status = 'cancelled';
@@ -1044,6 +1054,7 @@ app.post('/admin/api/set-status', express.json(), async (req, res) => {
     o.refund_amount = refund.amount;
     o.refund_currency = 'gbp';
     if (refund.status === 'succeeded') o.refundedAt = Date.now();
+    delete o.cancel_error; delete o.cancel_error_at;
     require('fs').writeFileSync(file, JSON.stringify(arr, null, 1));
     console.log('Order CANCELLED + refund launched:', orderId, '| refund:', refund.id, refund.status, refund.amount, 'pence');
 
@@ -1058,12 +1069,28 @@ app.post('/admin/api/set-status', express.json(), async (req, res) => {
       const arr = JSON.parse(require('fs').readFileSync(file, 'utf8'));
       const o = arr.find(x => x.id === orderId);
       if (o && o.status !== 'cancelled') {
-        o.lastError = { ts: Date.now(), action: 'cancel', message: String(e.message).slice(0, 300) };
+        o.cancel_error = String(e.message).slice(0, 300);
+        o.cancel_error_at = Date.now();
         require('fs').writeFileSync(file, JSON.stringify(arr, null, 1));
       }
     } catch (_) {}
     return res.status(502).json({ error: 'Stripe: ' + e.message });
   }
+});
+
+app.post('/admin/api/clear-cancel-error', express.json(), (req, res) => {
+  if (!adminAuthed(req)) return res.status(401).json({ error: 'Unauthorized' });
+  const { orderId } = req.body || {};
+  if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(String(orderId))) return res.status(400).json({ error: 'Bad request' });
+  try {
+    const file = path.join(__dirname, 'data', 'orders.json');
+    const arr = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+    const o = arr.find(x => x.id === orderId);
+    if (!o) return res.status(404).json({ error: 'Заказ не найден' });
+    delete o.cancel_error; delete o.cancel_error_at;
+    require('fs').writeFileSync(file, JSON.stringify(arr, null, 1));
+    return res.json({ ok: true });
+  } catch (e) { return res.status(500).json({ error: 'Server error' }); }
 });
 
 /* ---- Lightweight event counter (no PII) ----
