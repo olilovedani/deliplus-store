@@ -976,6 +976,61 @@ app.get('/admin/api/costs', (req, res) => {
   res.json(Object.values(CATALOG).map(p => ({ id: p.id, name: p.name, basePriceEur: p.basePriceEur, costGbp: p.costGbp != null ? p.costGbp : null })).sort((a, b) => String(a.name).localeCompare(String(b.name))));
 });
 
+/* ---- Buyer emails via Gmail SMTP (nodemailer). Requires GMAIL_USER + GMAIL_APP_PASSWORD in .env.
+ * Sent once per order per type: the *_email_sent_at timestamp is written only after a SUCCESSFUL send. ---- */
+let _mailer = null;
+function getMailer() {
+  if (_mailer !== null) return _mailer;
+  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) { _mailer = false; return null; }
+  try {
+    const nodemailer = require('nodemailer');
+    _mailer = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD } });
+    return _mailer;
+  } catch (e) { console.error('Mailer init error:', e.message); _mailer = false; return null; }
+}
+function markOrderField(orderId, field) {
+  try {
+    const file = path.join(__dirname, 'data', 'orders.json');
+    const arr = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+    const o = arr.find(x => x.id === orderId);
+    if (o && !o[field]) { o[field] = Date.now(); require('fs').writeFileSync(file, JSON.stringify(arr, null, 1)); }
+  } catch (e) { console.error('markOrderField error:', field, e.message); }
+}
+function sendBuyerEmail(orderId, to, subject, text, sentField) {
+  const t = getMailer();
+  if (!t) { console.warn('Buyer email SKIPPED (GMAIL_USER/GMAIL_APP_PASSWORD not configured in .env):', orderId, sentField); return; }
+  if (!to) { console.warn('Buyer email SKIPPED (no customer email):', orderId); return; }
+  t.sendMail({ from: '"Deliplus UK" <' + process.env.GMAIL_USER + '>', to, subject, text })
+    .then(() => { console.log('Buyer email sent:', orderId, sentField, '->', to); markOrderField(orderId, sentField); })
+    .catch(e => console.error('Buyer email FAILED:', orderId, sentField, e.message));
+}
+function orderRef(o) { return o.orderNo || (o.receiptNumber ? '#' + o.receiptNumber : ('DP-' + String(o.id).slice(-8).toUpperCase())); }
+function trackingUrl(carrier, num) {
+  return carrier === 'royal-mail'
+    ? 'https://www.royalmail.com/track-your-item#/tracking-results/' + encodeURIComponent(num)
+    : 'https://www.correos.es/es/en/herramientas/localizador-envios/detalle?tracking-number=' + encodeURIComponent(num);
+}
+function buildCancelEmail(o, refund) {
+  const name = o.name || 'customer';
+  const amt = refund ? '£' + (refund.amount / 100).toFixed(2) : '';
+  let body = 'Dear ' + name + ',\n\nYour order ' + orderRef(o) + ' from Deliplus UK has been cancelled.\n\n';
+  body += refund
+    ? 'We have refunded ' + amt + ' to your original payment method.\nRefund reference: ' + refund.id + '\n\nThe money may take 5-10 business days to appear on your account, depending on your bank. Stripe will also email you a receipt for this refund.\n\n'
+    : 'No payment was taken for this order, so there is no refund to process.\n\n';
+  body += 'If you did not ask for this cancellation or you have any questions, just reply to this email or message us on WhatsApp: +34 672 45 03 69.\n\nKind regards,\nDeliplus UK\nhttps://deliplus.uk\n';
+  return { subject: 'Your Deliplus UK order ' + orderRef(o) + ' has been cancelled' + (refund ? ' — refund of ' + amt : ''), text: body };
+}
+function buildShipEmail(o) {
+  const name = o.name || 'customer';
+  const carrierName = o.carrier === 'royal-mail' ? 'Royal Mail' : 'Correos';
+  const date = o.shipped_at ? new Date(o.shipped_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : 'today';
+  let body = 'Dear ' + name + ',\n\nGood news — your order ' + orderRef(o) + ' from Deliplus UK has been shipped.\n\nShipped on: ' + date + '\nDelivery service: ' + carrierName + '\n';
+  if (o.tracking) body += 'Tracking number: ' + o.tracking + '\nTrack your parcel: ' + trackingUrl(o.carrier, o.tracking) + '\n';
+  else body += 'This shipment has no tracking number, so we cannot provide a tracking link.\n';
+  body += '\nPlease allow a few working days for delivery.\n\nIf you have any questions, just reply to this email or message us on WhatsApp: +34 672 45 03 69.\n\nKind regards,\nDeliplus UK\nhttps://deliplus.uk\n';
+  return { subject: 'Your Deliplus UK order ' + orderRef(o) + ' has been shipped', text: body };
+}
+
 /* Owner notification helper (same FormSubmit ajax relay as the order webhook) */
 function notifyOwner(subject, text) {
   if (MOCK_STRIPE) return;
@@ -1011,6 +1066,7 @@ app.post('/admin/api/set-status', express.json(), async (req, res) => {
         const d = new Date(req.body.shippedAt);
         if (!isNaN(d.getTime())) shippedAtMs = d.getTime();
       }
+      const firstShip = shipped && !o.shipped;
       o.shipped = shipped;
       o.tracking = track;
       if (shipped) {
@@ -1019,6 +1075,10 @@ app.post('/admin/api/set-status', express.json(), async (req, res) => {
         else if (!o.shipped_at) o.shipped_at = Date.now();    /* first transition: auto now */
       }
       require('fs').writeFileSync(file, JSON.stringify(arr, null, 1));
+      if (firstShip && !o.shipped_email_sent_at) {
+        const em = buildShipEmail(o);
+        sendBuyerEmail(orderId, o.email, em.subject, em.text, 'shipped_email_sent_at');
+      }
       return res.json({ ok: true, orderId, shipped });
     }
 
@@ -1040,6 +1100,10 @@ app.post('/admin/api/set-status', express.json(), async (req, res) => {
         o.refundSkipped = 'payment_not_completed';
         require('fs').writeFileSync(file, JSON.stringify(arr, null, 1));
         console.log('Order cancelled WITHOUT refund (payment not completed):', orderId);
+        if (!o.cancel_email_sent_at) {
+          const em = buildCancelEmail(o, null);
+          sendBuyerEmail(orderId, o.email, em.subject, em.text, 'cancel_email_sent_at');
+        }
         return res.json({ ok: true, noRefund: true, message: 'Возврат не нужен: платёж не завершён. Заказ переведён в «Отменён».' });
       }
     }
@@ -1073,6 +1137,10 @@ app.post('/admin/api/set-status', express.json(), async (req, res) => {
     notifyOwner('Refund initiated — order ' + (o.orderNo || orderId),
       'Order: ' + (o.orderNo || orderId) + '\nRefund: £' + (refund.amount / 100).toFixed(2) + ' GBP\nRefund status: ' + refund.status + '\nRefund ID: ' + refund.id + '\nCustomer: ' + (o.email || '') + '\n\nStripe also emails the refund receipt to the customer automatically. Allow 5–10 business days for the bank to credit it.');
 
+    if (!o.cancel_email_sent_at) {
+      const em = buildCancelEmail(o, refund);
+      sendBuyerEmail(orderId, o.email, em.subject, em.text, 'cancel_email_sent_at');
+    }
     return res.json({ ok: true, cancelled: true, refund_id: refund.id, refund_status: refund.status, refund_amount: refund.amount });
   } catch (e) {
     /* Stripe error: status must NOT change; surface the error to the admin card + order log */
