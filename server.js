@@ -419,16 +419,33 @@ app.post('/api/order-status', express.json(), async (req, res) => {
   const matchEmail = e => e && String(e).toLowerCase() === email;
   const readFile = () => { try { return JSON.parse(require('fs').readFileSync(path.join(__dirname, 'data', 'orders.json'), 'utf8')); } catch (_) { return []; } };
   const saveFile = arr => { try { require('fs').writeFileSync(path.join(__dirname, 'data', 'orders.json'), JSON.stringify(arr, null, 1)); } catch (_) {} };
-  const publicView = o => ({ found: true, order: {
-    reference: o.receiptNumber ? '#' + o.receiptNumber : ('DP-' + String(o.id).slice(-8).toUpperCase()),
-    status: o.shipped ? 'Shipped — on its way to you' : 'Order confirmed — preparing for dispatch',
-    tracking: o.tracking || '',
-    placedAt: new Date(o.ts).toISOString().slice(0, 10),
-    total: o.amount ? (o.amount / 100).toFixed(2) + ' ' + String(o.currency || 'gbp').toUpperCase() : '',
-    lines: o.lines || [],
-    address: o.address || '',
-    city: o.city || ''
-  } });
+  const publicView = o => {
+    const cancelled = o.status === 'cancelled' || !!o.refund_id;
+    const cur = String(o.refund_currency || 'gbp').toUpperCase();
+    const sym = cur === 'GBP' ? '£' : cur + ' ';
+    let refundLine = '';
+    if (cancelled) {
+      if (o.refundSkipped && o.refund_amount == null) refundLine = 'No payment was taken for this order.';
+      else if (o.refund_amount != null) refundLine = (o.refund_status && o.refund_status !== 'succeeded')
+        ? 'Refund of ' + sym + (o.refund_amount / 100).toFixed(2) + ' is being processed.'
+        : 'Refund of ' + sym + (o.refund_amount / 100).toFixed(2) + ' issued to your original payment method.';
+    }
+    const shipped = !cancelled && o.shipped;
+    return { found: true, order: {
+      reference: o.receiptNumber ? '#' + o.receiptNumber : ('DP-' + String(o.id).slice(-8).toUpperCase()),
+      status: cancelled ? 'Cancelled' : (shipped ? 'Shipped — on its way to you' : 'Order confirmed — preparing for dispatch'),
+      refundLine,
+      shippedAt: shipped && o.shipped_at ? new Date(o.shipped_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '',
+      carrier: shipped ? (o.carrier === 'royal-mail' ? 'Royal Mail' : (o.carrier ? 'Correos' : '')) : '',
+      tracking: shipped ? (o.tracking || '') : '',
+      trackingUrl: shipped && o.tracking ? trackingUrl(o.carrier, o.tracking) : '',
+      placedAt: new Date(o.ts).toISOString().slice(0, 10),
+      total: o.amount ? (o.amount / 100).toFixed(2) + ' ' + String(o.currency || 'gbp').toUpperCase() : '',
+      lines: o.lines || [],
+      address: o.address || '',
+      city: o.city || ''
+    } };
+  };
   try {
     const oarr = readFile();
     const dpOf = x => 'DP-' + String(x.id).slice(-8).toUpperCase();

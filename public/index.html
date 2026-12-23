@@ -770,8 +770,12 @@
                     else if (r.ok && d.found) {
                         const o = d.order;
                         const escHtml = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-                        const st = String(o.status || '').indexOf('Shipped') === 0
-                            ? '<span class="inline-block bg-green-100 text-green-800 font-bold px-2.5 py-0.5 rounded-full text-xs">Shipped &#128666;</span>' + (o.tracking ? ' <span class="text-xs text-gray-600">Tracking: <b>' + escHtml(o.tracking) + '</b></span>' : '')
+                        const isC = String(o.status || '').indexOf('Cancelled') === 0;
+                        const isS = String(o.status || '').indexOf('Shipped') === 0;
+                        const st = isC
+                            ? '<span class="inline-block bg-red-100 text-red-800 font-bold px-2.5 py-0.5 rounded-full text-xs">Cancelled &#10060;</span>'
+                            : isS
+                            ? '<span class="inline-block bg-green-100 text-green-800 font-bold px-2.5 py-0.5 rounded-full text-xs">Shipped &#128666;</span>' + (o.tracking ? ' <span class="text-xs text-gray-600">Tracking: ' + (o.trackingUrl ? '<a href="' + escHtml(o.trackingUrl) + '" target="_blank" rel="noopener" class="text-[#006838] underline"><b>' + escHtml(o.tracking) + '</b></a>' : '<b>' + escHtml(o.tracking) + '</b>') + '</span>' : '')
                             : '<span class="inline-block bg-amber-100 text-amber-800 font-bold px-2.5 py-0.5 rounded-full text-xs">In processing &#127968;</span>';
                         const linesHtml = (o.lines && o.lines.length)
                             ? '<div style="margin:.5rem 0">' + o.lines.map(function (l) {
@@ -784,6 +788,10 @@
                         box.className = 'mt-4 text-sm text-gray-700 bg-[#F0FDF4] border border-green-100 rounded-xl p-3';
                         box.innerHTML = '<p class="font-bold text-[#006838] mb-1">Order found &#9989; ' + escHtml(o.reference) + '</p>'
                             + '<p class="mb-1">Status: ' + st + '</p>'
+                            + (o.refundLine ? '<p class="mb-1 text-red-700 font-semibold">' + escHtml(o.refundLine) + '</p>' : '')
+                            + (isS && o.shippedAt ? '<p class="text-xs text-gray-500">Shipped on: ' + escHtml(o.shippedAt) + '</p>' : '')
+                            + (isS && o.carrier ? '<p class="text-xs text-gray-500">Delivery service: ' + escHtml(o.carrier) + '</p>' : '')
+                            + (isS && !o.tracking ? '<p class="text-xs text-gray-500">This shipment has no tracking number, so we cannot provide a tracking link.</p>' : '')
                             + linesHtml
                             + (o.total ? '<p class="text-xs text-gray-500">Total: ' + escHtml(o.total) + '</p>' : '')
                             + (o.placedAt ? '<p class="text-xs text-gray-500">Placed: ' + escHtml(o.placedAt) + '</p>' : '');
