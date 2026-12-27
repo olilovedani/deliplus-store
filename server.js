@@ -142,7 +142,7 @@ app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
             itemsText = li.data.map(l => '  • ' + (l.description || 'Item') + ' × ' + l.quantity + ' — ' + ((l.amount_total || 0) / 100).toFixed(2) + ' ' + (s.currency || 'gbp').toUpperCase()).join('\n');
             lines = li.data.map(l => {
               const p = Object.values(CATALOG).find(c => c.name === (l.description || ''));
-              return { name: (l.description || 'Item'), qty: l.quantity || 1, price: +((l.amount_total || 0) / 100).toFixed(2), image: p ? p.image : '', pid: p ? p.id : null };
+              return { name: (l.description || 'Item'), qty: l.quantity || 1, price: +((l.amount_total || 0) / 100).toFixed(2), image: p ? p.image : '', pid: p ? p.id : null, parts: (p && p.setItems) ? p.setItems.map(s => ({ name: s.name, price: s.price })) : null };
             });
             if (lines[0]) { firstImg = lines[0].image; firstPid = lines[0].pid; firstProd = lines[0].name; }
             const ship = (s.collected_information && s.collected_information.shipping_details) || null;
@@ -460,7 +460,7 @@ app.post('/api/order-status', express.json(), async (req, res) => {
           const li = await stripe.checkout.sessions.listLineItems(sess.id, { limit: 10 });
           o.lines = li.data.map(l => {
             const p = Object.values(CATALOG).find(c => c.name === (l.description || ''));
-            return { name: (l.description || 'Item'), qty: l.quantity || 1, price: +((l.amount_total || 0) / 100).toFixed(2), image: p ? p.image : '', pid: p ? p.id : null };
+            return { name: (l.description || 'Item'), qty: l.quantity || 1, price: +((l.amount_total || 0) / 100).toFixed(2), image: p ? p.image : '', pid: p ? p.id : null, parts: (p && p.setItems) ? p.setItems.map(s => ({ name: s.name, price: s.price })) : null };
           });
           if (!o.items) o.items = li.data.map(l => (l.description || 'Item') + ' \u00d7 ' + l.quantity).join('; ');
           const shp = (sess.collected_information && sess.collected_information.shipping_details) || null;
@@ -487,7 +487,7 @@ app.post('/api/order-status', express.json(), async (req, res) => {
         items2 = li.data.map(l => (l.description || 'Item') + ' \u00d7 ' + l.quantity).join('; ');
         lines2 = li.data.map(l => {
           const p = Object.values(CATALOG).find(c => c.name === (l.description || ''));
-          return { name: (l.description || 'Item'), qty: l.quantity || 1, price: +((l.amount_total || 0) / 100).toFixed(2), image: p ? p.image : '', pid: p ? p.id : null };
+          return { name: (l.description || 'Item'), qty: l.quantity || 1, price: +((l.amount_total || 0) / 100).toFixed(2), image: p ? p.image : '', pid: p ? p.id : null, parts: (p && p.setItems) ? p.setItems.map(s => ({ name: s.name, price: s.price })) : null };
         });
       } catch (_) {}
       const shipA = (s.collected_information && s.collected_information.shipping_details) || null;
@@ -513,7 +513,7 @@ app.post('/api/order-status', express.json(), async (req, res) => {
         items2 = li.data.map(l => (l.description || 'Item') + ' \u00d7 ' + l.quantity).join('; ');
         lines2 = li.data.map(l => {
           const p = Object.values(CATALOG).find(c => c.name === (l.description || ''));
-          return { name: (l.description || 'Item'), qty: l.quantity || 1, price: +((l.amount_total || 0) / 100).toFixed(2), image: p ? p.image : '', pid: p ? p.id : null };
+          return { name: (l.description || 'Item'), qty: l.quantity || 1, price: +((l.amount_total || 0) / 100).toFixed(2), image: p ? p.image : '', pid: p ? p.id : null, parts: (p && p.setItems) ? p.setItems.map(s => ({ name: s.name, price: s.price })) : null };
         });
       } catch (_) {}
     }
@@ -836,7 +836,7 @@ app.get('/admin/api/orders', async (req, res) => {
                 const li = await stripe.checkout.sessions.listLineItems(sess.id, { limit: 50 });
                 o.lines = li.data.map(l => {
                   const p = Object.values(CATALOG).find(c => c.name === (l.description || ''));
-                  return { name: (l.description || 'Item'), qty: l.quantity || 1, price: +((l.amount_total || 0) / 100).toFixed(2), image: p ? p.image : '', pid: p ? p.id : null };
+                  return { name: (l.description || 'Item'), qty: l.quantity || 1, price: +((l.amount_total || 0) / 100).toFixed(2), image: p ? p.image : '', pid: p ? p.id : null, parts: (p && p.setItems) ? p.setItems.map(s => ({ name: s.name, price: s.price })) : null };
                 });
                 if (!o.items) o.items = li.data.map(l => (l.description || 'Item') + ' \u00d7 ' + l.quantity).join('; ');
               } catch (_) {}

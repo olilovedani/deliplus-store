@@ -40,7 +40,9 @@ module.exports = function seo(app, products, publicDir) {
     body: { label: 'Body Care', h1: 'Deliplus Body Care — Lotions, Oils and Hand Creams',
       intro: 'Shop Deliplus body care in the UK: body lotions, body oils, body creams and butters, hand creams, foot creams, scrubs and hygiene wipes. Part of <a href="/mercadona-cosmetics-uk/">Mercadona cosmetics in the UK</a>: Deliplus body care is the supermarket chain’s own-brand line, imported from Spain and sold here in GBP.' },
     hair: { label: 'Hair Care', h1: 'Deliplus Hair Care — Shampoos, Conditioners and Hair Masks',
-      intro: 'Buy Deliplus hair care online in the UK: shampoos, conditioners, hair masks, leave-in masks, serums and treatments for dry, damaged, curly, coloured and sensitive-scalp hair types. Deliplus hair care belongs to Mercadona’s own cosmetics brand — the same lines Spanish shoppers buy at Mercadona, delivered to the UK (<a href="/mercadona-cosmetics-uk/">Mercadona cosmetics in the UK</a>).' }
+      intro: 'Buy Deliplus hair care online in the UK: shampoos, conditioners, hair masks, leave-in masks, serums and treatments for dry, damaged, curly, coloured and sensitive-scalp hair types. Deliplus hair care belongs to Mercadona’s own cosmetics brand — the same lines Spanish shoppers buy at Mercadona, delivered to the UK (<a href="/mercadona-cosmetics-uk/">Mercadona cosmetics in the UK</a>).' },
+    giftsets: { label: 'Gift Sets', h1: 'Deliplus Gift Sets — Ready-Made Beauty Sets',
+      intro: 'Four ready-made Deliplus routines in one order: a festive makeup set, a new-year facial care set, a teen skin set for oily and acne-prone skin and a 35+ first-wrinkles set. Each Deliplus gift set is Mercadona’s own-brand cosmetics (<a href="/mercadona-cosmetics-uk/">Mercadona cosmetics in the UK</a>), bought in one click and delivered across the UK in GBP — with free UK delivery on every set, as all are over £50.' }
   };
 
   /* Merchant listing structured data — values mirror the live Shipping & Returns pages
@@ -363,6 +365,7 @@ ${INDEPENDENT}`;
 <img src="${esc(p.image)}" alt="${esc(p.name)} — authentic Deliplus product" width="400" height="400" style="max-width:320px;width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;background:#f1f5f9;border-radius:1rem;border:1px solid #e5e7eb">
 <h2>About this product</h2>
 <p>${esc(p.description)}</p>
+${p.setItems ? `<h2>What's inside</h2><ul style="list-style:disc;padding-left:1.2rem;line-height:1.8;color:#4b5563">${p.setItems.map(s => `<li><a href="${s.slug}" style="color:#047857">${esc(s.name)}</a> — ${gbp(s.price)}</li>`).join('')}</ul><p style="font-weight:700;margin:.6rem 0 0">Set total: ${gbp(p.retailPrice)} — FREE UK delivery</p>` : ''}
 ${p.usage ? `<h2>How to use</h2><p>${esc(p.usage)}</p>` : ''}
 ${p.extraInfo && p.extraInfo.length ? `<h2>Good to know</h2><ul>${p.extraInfo.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
 <h2>Specifications</h2>

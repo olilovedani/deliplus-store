@@ -59,7 +59,8 @@ function render() {
           const im = l.image || '/img/jalea-real-nad-collagen-set.webp';
           return '<div style="display:flex;align-items:center;gap:.5rem;padding:.25rem 0;font-size:.82rem">'
             + '<img src="' + esc(im) + '" onerror="this.onerror=null;this.src=\'/img/jalea-real-nad-collagen-set.webp\'" style="width:2.6rem;height:2.6rem;object-fit:contain;border:1px solid #eef2f7;border-radius:.4rem" alt="">'
-            + '<span style="flex:1">' + esc(l.name) + ' × ' + l.qty + '</span><b>£' + (l.price != null ? l.price.toFixed(2) : '') + '</b></div>';
+            + '<span style="flex:1">' + esc(l.name) + ' × ' + l.qty + '</span><b>£' + (l.price != null ? l.price.toFixed(2) : '') + '</b></div>'
+            + (l.parts ? '<div style="padding-left:3.2rem;font-size:.72rem;color:#64748b">Состав сета: ' + l.parts.map(function (pp) { return esc(pp.name) + ' — £' + pp.price.toFixed(2); }).join(' · ') + '</div>' : '');
         }).join('') + '</div>' : '')
       + addrBlockHtml(o)
       + (o.status === 'cancelled' ? '<div class="pill c" style="display:inline-block;margin:.4rem 0">Отменён — возврат £' + (o.refund_amount != null ? (o.refund_amount / 100).toFixed(2) : ((o.amount || 0) / 100).toFixed(2)) + ', статус возврата: ' + esc(o.refund_status || 'pending') + (o.refund_id ? ', refund_id: ' + esc(o.refund_id) : '') + (o.refundSkipped ? ' (без возврата: ' + esc(o.refundSkipped) + ')' : '') + '</div>' : '')
