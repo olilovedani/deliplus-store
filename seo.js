@@ -91,11 +91,11 @@ ${ld}
 <style>body{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;margin:0;background:#f9fafb;color:#1f2937}.wrap{max-width:80rem;margin:0 auto;padding:0 1rem}header{background:#fff;border-bottom:1px solid #e5e7eb;position:sticky;top:0}
 .mb-btn{display:none}
 @media (max-width:767px){.mb-btn{display:flex;align-items:center;justify-content:center;width:2.75rem;height:2.75rem;border-radius:.7rem;border:1px solid #e5e7eb;background:#fff;cursor:pointer;flex-shrink:0}.mb-btn svg{width:1.35rem;height:1.35rem;stroke:#1f2937}.mb-panel{display:none;border-top:1px solid #e5e7eb;background:#fff;position:absolute;left:0;right:0;top:100%;max-height:calc(100vh - 100%);max-height:calc(100dvh - 100%);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 10px 15px -3px rgba(0,0,0,.1);z-index:50}.mb-panel.open{display:block}.mb-panel a{display:block;padding:.75rem 1.2rem;color:#1f2937;text-decoration:none;font-size:.92rem;border-bottom:1px solid #f1f5f9}.mb-panel a:active{background:#f0fdf4}}
-@media (min-width:768px){.mb-panel{display:none!important}}header{position:relative}.mb-panel{background:#fff}header .wrap{display:flex;justify-content:space-between;align-items:center;padding:1rem}a{color:#047857}.logo{font-weight:900;font-size:1.6rem;color:#047857;text-decoration:none}.banner{background:#047857;color:#fff;text-align:center;padding:.6rem;font-size:.8rem}.crumbs{font-size:.75rem;color:#6b7280;padding:1rem 0}.crumbs a{color:#6b7280}h1{font-size:1.7rem;margin:.5rem 0}h2{font-size:1.25rem;margin-top:2rem}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem}@media(min-width:768px){.grid{grid-template-columns:repeat(4,1fr)}}.card{background:#fff;border:1px solid #e5e7eb;border-radius:1rem;overflow:hidden;display:flex;flex-direction:column}.card img{width:100%;height:11rem;object-fit:cover;background:#f3f4f6}.card .cbody{padding:.9rem;display:flex;flex-direction:column;gap:.5rem;flex:1}.card .name{font-size:.8rem;line-height:1.3;min-height:2.4rem}.price{font-weight:900;color:#047857;font-size:1.05rem}.btn{display:block;text-align:center;background:#111827;color:#fff;padding:.6rem;border-radius:.7rem;font-size:.75rem;font-weight:700;text-decoration:none;margin-top:auto}.btn:hover{background:#047857}.catlist{display:flex;flex-wrap:wrap;gap:.6rem;padding:0;list-style:none}.catlist a{background:#f3f4f6;border:1px solid #e5e7eb;border-radius:.8rem;padding:.5rem .9rem;font-size:.85rem;font-weight:600;text-decoration:none}.faq dt{font-weight:700;margin-top:1rem}footer{background:#065f46;color:#d1fae5;text-align:center;font-size:.75rem;padding:1.5rem;margin-top:3rem}footer a{color:#a7f3d0}.meta{font-size:.75rem;color:#6b7280}.badge{background:#d1fae5;color:#065f46;font-size:.7rem;font-weight:700;padding:.15rem .5rem;border-radius:.5rem}.placeholder{background:#fef9c3;border:1px dashed #ca8a04;padding:.15rem .3rem;border-radius:.3rem}</style>
+@media (min-width:768px){.mb-panel{display:none!important}}header{position:relative}.mb-panel{background:#fff}header .wrap{display:flex;justify-content:space-between;align-items:center;padding:1rem}a{color:#047857}.logo{font-weight:900;font-size:1.6rem;color:#047857;text-decoration:none}.banner{background:#047857;color:#fff;text-align:center;padding:.6rem;font-size:.8rem}.crumbs{font-size:.75rem;color:#6b7280;padding:1rem 0}.crumbs a{color:#6b7280}h1{font-size:1.7rem;margin:.5rem 0}h2{font-size:1.25rem;margin-top:2rem}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem}@media(min-width:768px){.grid{grid-template-columns:repeat(4,1fr)}}.card{background:#fff;border:1px solid #e5e7eb;border-radius:1rem;overflow:hidden;display:flex;flex-direction:column}.card img{width:100%;height:11rem;object-fit:cover;background:#f3f4f6}.card .cbody{padding:.9rem;display:flex;flex-direction:column;gap:.5rem;flex:1}.card .name{font-size:.8rem;line-height:1.3;min-height:2.4rem}.price{font-weight:900;color:#047857;font-size:1.05rem}.btn{display:block;text-align:center;background:#111827;color:#fff;padding:.6rem;border-radius:.7rem;font-size:.75rem;font-weight:700;text-decoration:none;margin-top:auto}.btn:hover{background:#047857}.catlist{display:flex;flex-wrap:wrap;gap:.6rem;padding:0;list-style:none}.catlist a{background:#f3f4f6;border:1px solid #e5e7eb;border-radius:.8rem;padding:.5rem .9rem;font-size:.85rem;font-weight:600;text-decoration:none}.faq dt{font-weight:700;margin-top:1rem}footer{background:#065f46;color:#d1fae5;text-align:center;font-size:.75rem;padding:1.5rem;margin-top:3rem}footer a{color:#a7f3d0}.meta{font-size:.75rem;color:#6b7280}.badge{background:#d1fae5;color:#065f46;font-size:.7rem;font-weight:700;padding:.15rem .5rem;border-radius:.5rem}.placeholder{background:#fef9c3;border:1px dashed #ca8a04;padding:.15rem .3rem;border-radius:.3rem}.ssr-badge{background:#005934;color:#fff;font-size:.65rem;font-weight:900;min-width:1.1rem;height:1.1rem;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;padding:0 .3rem}@media(max-width:767px){header .wrap{flex-wrap:wrap;row-gap:.5rem}header .wrap a.btn{order:10;padding:.45rem .7rem;font-size:.7rem}}</style>
 </head>
 <body>
 <div class="banner">🌿 Free delivery over £50 — worldwide · Official Deliplus Collection</div>
-<header><div class="wrap" style="display:flex;align-items:center;justify-content:space-between;gap:.6rem"><a class="logo" href="/">Deliplus <span style="font-size:.55rem;border:1px solid #a7f3d0;border-radius:99px;padding:.1rem .4rem;vertical-align:middle">UK</span></a><a class="btn" style="background:#e2e8f0;color:#1f2937;display:inline-block;padding:.55rem .9rem" href="/mercadona-cosmetics-uk/">Mercadona Cosmetics</a><a class="btn" style="background:#047857;display:inline-block;padding:.55rem 1.1rem" href="/#all-products">Shop all products</a><button class="mb-btn" type="button" aria-expanded="false" aria-controls="mb-nav" aria-label="Open menu" onclick="mbToggle(this)"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div><nav id="mb-nav" class="mb-panel" aria-label="Mobile menu"><a href="/#all-products">Shop all products</a><a href="/category/makeup/">Make-up</a><a href="/category/eyes/">Eyes &amp; brows</a><a href="/category/lips/">Lips</a><a href="/category/face/">Facial care</a><a href="/category/body/">Body care</a><a href="/category/hair/">Hair care</a><a href="/blog/">Blog</a><a href="/about-deliplus/">About Deliplus</a><a href="/mercadona-cosmetics-uk/">Mercadona Cosmetics</a><a href="/spanish-cosmetics-uk/">Spanish Cosmetics</a><a href="/shipping-to-uk/">Shipping</a><a href="/returns-refunds/">Returns &amp; Refunds</a><a href="/faq/">FAQ</a><a href="/contact/">Contact</a></nav></header>
+<header><div class="wrap" style="display:flex;align-items:center;justify-content:space-between;gap:.6rem"><a class="logo" href="/">Deliplus <span style="font-size:.55rem;border:1px solid #a7f3d0;border-radius:99px;padding:.1rem .4rem;vertical-align:middle">UK</span></a><a class="btn" style="background:#e2e8f0;color:#1f2937;display:inline-block;padding:.55rem .9rem" href="/mercadona-cosmetics-uk/">Mercadona Cosmetics</a><a class="btn" style="background:#047857;display:inline-block;padding:.55rem 1.1rem" href="/#all-products">Shop all products</a><button id="ssr-wl-btn" type="button" title="Your wishlist" aria-label="Your wishlist" style="position:relative;display:flex;align-items:center;justify-content:center;width:2.75rem;height:2.75rem;border-radius:.7rem;border:1px solid #e5e7eb;background:#fff;cursor:pointer;flex-shrink:0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg><span id="ssr-wl-count" class="ssr-badge" style="position:absolute;top:-6px;right:-6px;display:none">0</span></button><button id="ssr-cart-btn" type="button" title="Your basket" style="display:flex;align-items:center;gap:.45rem;background:#007A48;color:#fff;border:none;border-radius:999px;padding:.6rem 1.1rem;font-weight:600;font-size:.85rem;cursor:pointer;flex-shrink:0"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg><span>Basket</span><span id="ssr-cart-count" class="ssr-badge" style="background:#005934">0</span></button><button class="mb-btn" type="button" aria-expanded="false" aria-controls="mb-nav" aria-label="Open menu" onclick="mbToggle(this)"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div><nav id="mb-nav" class="mb-panel" aria-label="Mobile menu"><a href="/#all-products">Shop all products</a><a href="/category/makeup/">Make-up</a><a href="/category/eyes/">Eyes &amp; brows</a><a href="/category/lips/">Lips</a><a href="/category/face/">Facial care</a><a href="/category/body/">Body care</a><a href="/category/hair/">Hair care</a><a href="/blog/">Blog</a><a href="/about-deliplus/">About Deliplus</a><a href="/mercadona-cosmetics-uk/">Mercadona Cosmetics</a><a href="/spanish-cosmetics-uk/">Spanish Cosmetics</a><a href="/shipping-to-uk/">Shipping</a><a href="/returns-refunds/">Returns &amp; Refunds</a><a href="/faq/">FAQ</a><a href="/contact/">Contact</a></nav></header>
 <div class="wrap">${crumbHtml ? `<nav class="crumbs" aria-label="Breadcrumb">${crumbHtml}</nav>` : ''}
 ${body}
 </div>
@@ -146,7 +146,126 @@ function mbToggle(btn){
 })();
 </script>
 <script>window.__DP_SETS=${setMini};</script>
-<script>(function(){var q={};document.addEventListener('click',function(e){var t=e.target.closest('[data-cq]');if(t){e.preventDefault();var a=t.getAttribute('data-cq').split(':'),id=a[0],el=document.getElementById('cq-'+id);q[id]=Math.max(1,(q[id]||parseInt(el.textContent,10)||1)+(+a[1]));el.textContent=q[id];return;}var b=e.target.closest('[data-add]');if(!b)return;e.preventDefault();var id=+b.getAttribute('data-add'),itm=window.__DP_SETS&&window.__DP_SETS[id];if(!itm)return;var qel=document.getElementById('cq-'+id),qty=qel?Math.max(1,parseInt(qel.textContent,10)||1):1;try{var c=JSON.parse(localStorage.getItem('dp-cart')||'[]');if(!Array.isArray(c))c=[];var ex=c.find(function(i){return i.id===id;});if(ex){ex.qty+=qty;}else{c.push({id:itm.id,name:itm.name,category:itm.category,price:itm.price,currency:'gbp',image:itm.image,qty:qty});}localStorage.setItem('dp-cart',JSON.stringify(c));}catch(err){}var t=document.getElementById('dp-toast');if(!t){t=document.createElement('div');t.id='dp-toast';t.style.cssText='position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%);background:#065F46;color:#fff;padding:.7rem 1.2rem;border-radius:.8rem;font-size:.85rem;z-index:99;box-shadow:0 8px 20px rgba(0,0,0,.25)';document.body.appendChild(t);}t.innerHTML='\u2713 Added to basket \u2014 '+itm.name+' \u00a3'+itm.price.toFixed(2);t.style.display='block';clearTimeout(window.__dpToastT);window.__dpToastT=setTimeout(function(){t.style.display='none';},2600);});})();</script>
+<script>(function(){var q={};document.addEventListener('click',function(e){var t=e.target.closest('[data-cq]');if(t){e.preventDefault();var a=t.getAttribute('data-cq').split(':'),id=a[0],el=document.getElementById('cq-'+id);q[id]=Math.max(1,(q[id]||parseInt(el.textContent,10)||1)+(+a[1]));el.textContent=q[id];return;}var b=e.target.closest('[data-add]');if(!b)return;e.preventDefault();var id=+b.getAttribute('data-add'),itm=window.__DP_SETS&&window.__DP_SETS[id];if(!itm)return;var qel=document.getElementById('cq-'+id),qty=qel?Math.max(1,parseInt(qel.textContent,10)||1):1;try{var c=JSON.parse(localStorage.getItem('dp-cart')||'[]');if(!Array.isArray(c))c=[];var ex=c.find(function(i){return i.id===id;});if(ex){ex.qty+=qty;}else{c.push({id:itm.id,name:itm.name,category:itm.category,price:itm.price,currency:'gbp',image:itm.image,qty:qty});}localStorage.setItem('dp-cart',JSON.stringify(c));}catch(err){}var t=document.getElementById('dp-toast');if(!t){t=document.createElement('div');t.id='dp-toast';t.style.cssText='position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%);background:#065F46;color:#fff;padding:.7rem 1.2rem;border-radius:.8rem;font-size:.85rem;z-index:99;box-shadow:0 8px 20px rgba(0,0,0,.25)';document.body.appendChild(t);}t.innerHTML='\u2713 Added to basket \u2014 '+itm.name+' \u00a3'+itm.price.toFixed(2);t.style.display='block';clearTimeout(window.__dpToastT);window.__dpToastT=setTimeout(function(){t.style.display='none';},2600);if(window.__dpSSRRefresh)window.__dpSSRRefresh();});})();</script>
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function read(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || d); return v; } catch (e) { return d; } }
+  function cart() { var c = read('dp-cart', '[]'); return Array.isArray(c) ? c : []; }
+  function wl() { var w = read('dp-wishlist', '[]'); return Array.isArray(w) ? w : []; }
+  function cCount() { return cart().reduce(function (s, i) { return s + (i.qty || 1); }, 0); }
+  function fmt(n) { return '£' + n.toFixed(2); }
+  function badge(el, n) { if (!el) return; el.textContent = n; el.style.display = n > 0 ? 'inline-flex' : 'none'; }
+  var IN = 'width:100%;font-size:.8rem;padding:.55rem .7rem;border:1px solid #e5e7eb;border-radius:.55rem;background:#fff;outline:none';
+  var wrap, view = 'cart', products = null;
+  function counters() { badge($('ssr-cart-count'), cCount()); badge($('ssr-wl-count'), wl().length); }
+  function toast(txt) {
+    var t = $('dp-toast');
+    if (!t) { t = document.createElement('div'); t.id = 'dp-toast'; t.style.cssText = 'position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%);background:#065F46;color:#fff;padding:.7rem 1.2rem;border-radius:.8rem;font-size:.85rem;z-index:99;box-shadow:0 8px 20px rgba(0,0,0,.25)'; document.body.appendChild(t); }
+    t.textContent = txt; t.style.display = 'block'; clearTimeout(window.__dpToastT); window.__dpToastT = setTimeout(function () { t.style.display = 'none'; }, 2600);
+  }
+  function build() {
+    if ($('ssr-drawer-wrap')) return;
+    wrap = document.createElement('div'); wrap.id = 'ssr-drawer-wrap';
+    wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:70';
+    wrap.innerHTML = '<div id="ssr-drawer" style="position:absolute;right:0;top:0;height:100dvh;width:100%;max-width:28rem;background:#fff;box-shadow:-8px 0 24px rgba(0,0,0,.2);display:flex;flex-direction:column"><div style="background:#006838;color:#fff;padding:1rem 1.2rem;display:flex;justify-content:space-between;align-items:center"><h2 id="ssr-drawer-title" style="margin:0;font-size:1.05rem">Your Basket</h2><button id="ssr-drawer-close" style="background:none;border:none;color:#fff;font-size:1.6rem;cursor:pointer;line-height:1" aria-label="Close">&times;</button></div><div id="ssr-drawer-body" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:1rem 1.2rem"></div><div id="ssr-drawer-foot" style="border-top:1px solid #e5e7eb;background:#f9fafb;padding:1rem 1.2rem"></div></div>';
+    document.body.appendChild(wrap);
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) close(); });
+    $('ssr-drawer-close').addEventListener('click', close);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  }
+  function close() { var w = $('ssr-drawer-wrap'); if (w) w.style.display = 'none'; }
+  function open(v) { view = v || 'cart'; build(); wrap.style.display = 'block'; render(); }
+  function row(it, rmAttr) {
+    return '<div style="display:flex;gap:.6rem;align-items:center;padding:.5rem 0;border-bottom:1px solid #f1f5f9">'
+      + '<img src="' + esc(it.image || '/img/jalea-real-nad-collagen-set.webp') + '" onerror="this.onerror=null;this.src=\'/img/jalea-real-nad-collagen-set.webp\'" style="width:2.8rem;height:2.8rem;object-fit:contain;border:1px solid #eef2f7;border-radius:.4rem;background:#fff" alt="">'
+      + '<div style="flex:1;min-width:0"><div style="font-size:.8rem;line-height:1.3">' + esc(it.name) + '</div><div style="font-size:.75rem;color:#6b7280">' + fmt(it.price) + (it.qty && it.qty > 1 ? ' \u00d7 ' + it.qty : '') + '</div></div>'
+      + '<button data-ssr-' + rmAttr + '="' + it.id + '" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:.72rem;text-decoration:underline">Remove</button></div>';
+  }
+  function renderCart() {
+    $('ssr-drawer-title').textContent = '\u{1F6D2} Your Basket';
+    var b = $('ssr-drawer-body'), f = $('ssr-drawer-foot'), c = cart();
+    if (!c.length) { b.innerHTML = '<p style="color:#6b7280;text-align:center;padding:2rem 0">Your basket is empty</p>'; f.innerHTML = ''; return; }
+    var sub = c.reduce(function (s, i) { return s + i.price * (i.qty || 1); }, 0);
+    var left = Math.max(0, 50 - sub);
+    b.innerHTML = c.map(function (it) { return row(it, 'rm'); }).join('');
+    f.innerHTML = '<div style="font-size:.75rem;color:#6b7280;margin-bottom:.5rem">' + (left > 0 ? 'Add ' + fmt(left) + ' more for free delivery' : '\uD83C\uDF89 You\u2019ve unlocked FREE delivery!') + '</div>'
+      + '<div style="display:flex;justify-content:space-between;font-weight:800;margin-bottom:.5rem"><span>Subtotal</span><span>' + fmt(sub) + '</span></div>'
+      + '<div style="font-size:.7rem;color:#6b7280;margin-bottom:.6rem">UK rate shown \u2014 Europe \u00A36.95 \u00B7 Worldwide \u00A310.95, final rate by delivery address at checkout. Free delivery over \u00A350.</div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem">'
+      + '<input id="ssr-co-name" placeholder="First name *" style="' + IN + '"><input id="ssr-co-surname" placeholder="Surname *" style="' + IN + '">'
+      + '<input id="ssr-co-email" placeholder="Email *" style="' + IN + '"><input id="ssr-co-phone" placeholder="Phone *" style="' + IN + '"></div>'
+      + '<input id="ssr-co-address" placeholder="Full delivery address *" style="' + IN + ';margin-top:.5rem">'
+      + '<button id="ssr-pay" style="width:100%;background:#007A48;color:#fff;border:none;border-radius:.8rem;padding:.85rem;font-weight:700;cursor:pointer;margin-top:.7rem">Pay for order</button>'
+      + '<div id="ssr-pay-msg" style="font-size:.75rem;color:#ef4444;margin-top:.4rem"></div>';
+    Array.prototype.forEach.call(b.querySelectorAll('[data-ssr-rm]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var id = +btn.getAttribute('data-ssr-rm');
+        localStorage.setItem('dp-cart', JSON.stringify(cart().filter(function (i) { return i.id !== id; })));
+        refresh();
+      });
+    });
+    $('ssr-pay').addEventListener('click', pay);
+  }
+  function val(id) { var el = $(id); return el ? el.value.trim() : ''; }
+  function pay() {
+    var cust = { name: val('ssr-co-name'), surname: val('ssr-co-surname'), email: val('ssr-co-email'), phone: val('ssr-co-phone'), address: val('ssr-co-address') };
+    for (var k in cust) if (!cust[k]) { $('ssr-pay-msg').textContent = 'Please complete all required contact and delivery fields.'; return; }
+    var btn = $('ssr-pay'), msg = $('ssr-pay-msg');
+    btn.disabled = true; btn.textContent = 'Redirecting to secure payment\u2026'; msg.textContent = '';
+    fetch('/create-checkout-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cart: cart().map(function (i) { return { id: i.id, qty: i.qty || 1 }; }), customer: cust }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.url) { window.location.href = d.url; } else { throw new Error((d && d.error) || 'Error'); } })
+      .catch(function (e) { msg.textContent = String(e.message || e).slice(0, 160); btn.disabled = false; btn.textContent = 'Pay for order'; });
+  }
+  function renderWishlist() {
+    $('ssr-drawer-title').textContent = '\u2764\uFE0F Your Wishlist';
+    var b = $('ssr-drawer-body'), f = $('ssr-drawer-foot'), w = wl();
+    if (!w.length) { b.innerHTML = '<p style="color:#6b7280;text-align:center;padding:2rem 0">Your wishlist is empty</p>'; f.innerHTML = ''; return; }
+    if (!products) {
+      b.innerHTML = '<p style="color:#6b7280;text-align:center;padding:2rem 0">Loading\u2026</p>';
+      fetch('/api/products').then(function (r) { return r.json(); }).then(function (list) { products = {}; list.forEach(function (p) { products[p.id] = p; }); render(); }).catch(function () { b.innerHTML = '<p style="color:#ef4444">Could not load wishlist.</p>'; });
+      return;
+    }
+    var html = '';
+    w.forEach(function (id) {
+      var p = products[id]; if (!p) return;
+      html += '<div style="display:flex;gap:.6rem;align-items:center;padding:.5rem 0;border-bottom:1px solid #f1f5f9">'
+        + '<img src="' + esc(p.image) + '" onerror="this.onerror=null;this.src=\'/img/jalea-real-nad-collagen-set.webp\'" style="width:2.8rem;height:2.8rem;object-fit:contain;border:1px solid #eef2f7;border-radius:.4rem" alt="">'
+        + '<div style="flex:1;min-width:0"><div style="font-size:.8rem;line-height:1.3">' + esc(p.name) + '</div><div style="font-size:.75rem;color:#6b7280">£' + (+p.price).toFixed(2) + '</div></div>'
+        + '<button data-ssr-wl-add="' + id + '" style="background:#007A48;color:#fff;border:none;border-radius:.6rem;padding:.4rem .6rem;font-size:.7rem;font-weight:700;cursor:pointer">Add</button>'
+        + '<button data-ssr-wl-rm="' + id + '" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:.72rem;text-decoration:underline">Remove</button></div>';
+    });
+    b.innerHTML = html || '<p style="color:#6b7280;text-align:center;padding:2rem 0">Your wishlist is empty</p>';
+    f.innerHTML = '<p style="font-size:.72rem;color:#6b7280;text-align:center;margin:0">Your wishlist is stored on this device.</p>';
+    Array.prototype.forEach.call(b.querySelectorAll('[data-ssr-wl-rm]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var id = +btn.getAttribute('data-ssr-wl-rm');
+        localStorage.setItem('dp-wishlist', JSON.stringify(wl().filter(function (x) { return x !== id; })));
+        refresh();
+      });
+    });
+    Array.prototype.forEach.call(b.querySelectorAll('[data-ssr-wl-add]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var id = +btn.getAttribute('data-ssr-wl-add'), p = products[id]; if (!p) return;
+        var c = cart(); var ex = c.find(function (i) { return i.id === id; });
+        if (ex) { ex.qty = (ex.qty || 1) + 1; } else { c.push({ id: id, name: p.name, category: p.category, price: +p.price, currency: 'gbp', image: p.image, qty: 1 }); }
+        localStorage.setItem('dp-cart', JSON.stringify(c));
+        toast('\u2713 Added to basket \u2014 ' + p.name);
+        refresh();
+      });
+    });
+  }
+  function render() { if (view === 'wishlist') renderWishlist(); else renderCart(); counters(); }
+  function refresh() { counters(); var w = $('ssr-drawer-wrap'); if (w && w.style.display === 'block') render(); }
+  window.__dpSSRRefresh = refresh;
+  window.addEventListener('storage', function (e) { if (e.key === 'dp-cart' || e.key === 'dp-wishlist') refresh(); });
+  $('ssr-cart-btn').addEventListener('click', function () { open('cart'); });
+  $('ssr-wl-btn').addEventListener('click', function () { open('wishlist'); });
+  counters();
+})();
+</script>
 </body>
 </html>`;
     return { status, html };
