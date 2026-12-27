@@ -117,7 +117,7 @@ async function submitReview(ev, id) {
         name: document.getElementById('rv-name-' + id).value.trim(),
         email: document.getElementById('rv-email-' + id).value.trim(),
         rating: document.getElementById('rv-rating-' + id).value,
-        message: 'PRODUCT REVIEW for ' + form.dataset.product + ' (SKU ' + form.dataset.sku + '):\n\n' + document.getElementById('rv-text-' + id).value.trim()
+        message: 'PRODUCT REVIEW for ' + form.dataset.product + ' (SKU ' + form.dataset.sku + '):\\n\\n' + document.getElementById('rv-text-' + id).value.trim()
       };
     const r = await fetch('https://formsubmit.co/ajax/deliplus.uk@gmail.com', { method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
