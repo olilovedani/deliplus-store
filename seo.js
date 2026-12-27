@@ -145,6 +145,8 @@ function mbToggle(btn){
   p.addEventListener('click',function(e){if(e.target.tagName==='A'){p.classList.remove('open');var b=document.querySelector('.mb-btn');if(b){b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Open menu');}}});
 })();
 </script>
+<script>window.__DP_SETS=${setMini};</script>
+<script>(function(){var q={};document.addEventListener('click',function(e){var t=e.target.closest('[data-cq]');if(t){e.preventDefault();var a=t.getAttribute('data-cq').split(':'),id=a[0],el=document.getElementById('cq-'+id);q[id]=Math.max(1,(q[id]||parseInt(el.textContent,10)||1)+(+a[1]));el.textContent=q[id];return;}var b=e.target.closest('[data-add]');if(!b)return;e.preventDefault();var id=+b.getAttribute('data-add'),itm=window.__DP_SETS&&window.__DP_SETS[id];if(!itm)return;var qel=document.getElementById('cq-'+id),qty=qel?Math.max(1,parseInt(qel.textContent,10)||1):1;try{var c=JSON.parse(localStorage.getItem('dp-cart')||'[]');if(!Array.isArray(c))c=[];var ex=c.find(function(i){return i.id===id;});if(ex){ex.qty+=qty;}else{c.push({id:itm.id,name:itm.name,category:itm.category,price:itm.price,currency:'gbp',image:itm.image,qty:qty});}localStorage.setItem('dp-cart',JSON.stringify(c));}catch(err){}var t=document.getElementById('dp-toast');if(!t){t=document.createElement('div');t.id='dp-toast';t.style.cssText='position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%);background:#065F46;color:#fff;padding:.7rem 1.2rem;border-radius:.8rem;font-size:.85rem;z-index:99;box-shadow:0 8px 20px rgba(0,0,0,.25)';document.body.appendChild(t);}t.innerHTML='\u2713 Added to basket \u2014 '+itm.name+' \u00a3'+itm.price.toFixed(2);t.style.display='block';clearTimeout(window.__dpToastT);window.__dpToastT=setTimeout(function(){t.style.display='none';},2600);});})();</script>
 </body>
 </html>`;
     return { status, html };
@@ -153,8 +155,11 @@ function mbToggle(btn){
   const crumb = items => `<ol style="list-style:none;display:flex;gap:.4rem;margin:0;padding:0">${items.map((it, i) => `<li>${it.url ? `<a href="${esc(it.url)}">${esc(it.name)}</a>` : `<span>${esc(it.name)}</span>`}${i < items.length - 1 ? ' /' : ''}</li>`).join('')}</ol>`;
 
   function productCard(p) {
-    return `<div class="card"><img src="${esc(p.image)}" alt="${esc(p.name)} — Deliplus ${esc(CATS[p.category] ? CATS[p.category].label : p.category)} product" width="400" height="400" loading="lazy" style="background:#f1f5f9"><div class="cbody"><div class="name"><a href="${esc(prodSlug(p))}" style="text-decoration:none;color:inherit">${esc(p.name)}</a></div><div class="price">${gbp(p.retailPrice)}</div><a class="btn" href="${esc(prodSlug(p))}">View product</a></div></div>`;
+    const setBuy = p.setItems ? `<div style="display:flex;align-items:center;justify-content:center;gap:.4rem;margin:.2rem 0"><button type="button" data-cq="${p.id}:-1" aria-label="Decrease quantity" style="width:1.9rem;height:1.9rem;border:1px solid #e2e8f0;background:#fff;border-radius:.5rem;cursor:pointer;font-weight:700;line-height:1">−</button><span id="cq-${p.id}" style="min-width:1.4rem;text-align:center;font-weight:700">1</span><button type="button" data-cq="${p.id}:1" aria-label="Increase quantity" style="width:1.9rem;height:1.9rem;border:1px solid #e2e8f0;background:#fff;border-radius:.5rem;cursor:pointer;font-weight:700;line-height:1">+</button></div><button type="button" class="btn" data-add="${p.id}" style="background:#047857;border:none;cursor:pointer;width:100%">Add to basket</button>` : '';
+    return `<div class="card"><img src="${esc(p.image)}" alt="${esc(p.name)} — Deliplus ${esc(CATS[p.category] ? CATS[p.category].label : p.category)} product" width="400" height="400" loading="lazy" style="background:#f1f5f9"><div class="cbody"><div class="name"><a href="${esc(prodSlug(p))}" style="text-decoration:none;color:inherit">${esc(p.name)}</a></div><div class="price">${gbp(p.retailPrice)}</div>${setBuy}<a class="btn" href="${esc(prodSlug(p))}">View product</a></div></div>`;
   }
+
+  const setMini = JSON.stringify(Object.fromEntries(products.filter(p => p.setItems).map(p => [p.id, { id: p.id, name: p.name, category: p.category, price: p.retailPrice, currency: 'gbp', image: p.image }])));
 
   const INDEPENDENT = '<p><em>Deliplus UK is an independent retailer of authentic Spanish cosmetics. Products are sourced from Spain.</em></p>';
 
@@ -362,6 +367,7 @@ ${INDEPENDENT}`;
     const body = `<h1>${esc(p.name)}</h1>
 <p class="meta">SKU: ${esc(p.sku)} · Category: <a href="/category/${p.category}/">${esc(cat.label)}</a></p>
 <p><span class="badge">In stock</span> <span class="price" style="font-size:1.5rem">${gbp(p.retailPrice)}</span> <span class="meta">GBP · includes UK shipping options at checkout</span></p>
+${p.setItems ? `<p style="margin:.7rem 0 1rem"><button type="button" class="btn" data-add="${p.id}" style="background:#047857;border:none;cursor:pointer;padding:.8rem 1.5rem;font-size:.9rem">Add to basket</button></p>` : ''}
 <img src="${esc(p.image)}" alt="${esc(p.name)} — authentic Deliplus product" width="400" height="400" style="max-width:320px;width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;background:#f1f5f9;border-radius:1rem;border:1px solid #e5e7eb">
 <h2>About this product</h2>
 <p>${esc(p.description)}</p>

@@ -96,6 +96,11 @@ if (!STRIPE_SECRET_KEY && !MOCK_STRIPE) {
 }
 const stripe = MOCK_STRIPE ? null : require('stripe')(STRIPE_SECRET_KEY);
 
+/* Adaptive-pricing-off client for GB-delivery sessions (API version that supports
+ * the adaptive_pricing parameter): Stripe then shows GBP first — no currency
+ * switcher, no 4% conversion fee. Non-GB deliveries keep the default client. */
+const stripeAcacia = MOCK_STRIPE ? null : require('stripe')(STRIPE_SECRET_KEY, { apiVersion: '2024-11-20.acacia' });
+
 const app = express();
 
 /* Webhook must read the RAW body before express.json() — registered first */
@@ -646,8 +651,10 @@ app.post('/create-checkout-session', async (req, res) => {
 
     const origin = process.env.BASE_URL || req.headers.origin || `http://localhost:${process.env.PORT || 3000}`;
 
-    const session = await stripe.checkout.sessions.create({
+    const deliveryCountry = detectCountryFromAddress(customer.address || '');
+    const session = await (deliveryCountry === 'GB' && stripeAcacia ? stripeAcacia : stripe).checkout.sessions.create({
       mode: 'payment',
+      ...(deliveryCountry === 'GB' && stripeAcacia ? { adaptive_pricing: { enabled: false } } : {}),
       line_items,
       /* Shipping charged per zone from cart subtotal + delivery country (server-computed) */
       shipping_options: [(() => {
