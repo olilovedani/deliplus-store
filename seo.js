@@ -369,7 +369,7 @@ ${INDEPENDENT}`;
     const body = `<h1>${esc(p.name)}</h1>
 <p class="meta">SKU: ${esc(p.sku)} · Category: <a href="/category/${p.category}/">${esc(cat.label)}</a></p>
 <p><span class="badge">In stock</span> <span class="price" style="font-size:1.5rem">${gbp(p.retailPrice)}</span> <span class="meta">GBP · includes UK shipping options at checkout</span></p>
-${p.setItems ? `<p style="margin:.7rem 0 1rem"><button type="button" class="btn" data-add="${p.id}" style="background:#047857;border:none;cursor:pointer;padding:.8rem 1.5rem;font-size:.9rem">Add to basket</button></p>` : ''}
+<p style="margin:.7rem 0 1rem"><button type="button" class="btn" data-add="${p.id}" style="background:#047857;border:none;cursor:pointer;padding:.8rem 1.5rem;font-size:.9rem">Add to basket</button></p>
 <img src="${esc(p.image)}" alt="${esc(p.name)} — authentic Deliplus product" width="400" height="400" style="max-width:320px;width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;background:#f1f5f9;border-radius:1rem;border:1px solid #e5e7eb">
 <h2>About this product</h2>
 <p>${esc(p.description)}</p>
