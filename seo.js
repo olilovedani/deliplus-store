@@ -161,7 +161,7 @@ function mbToggle(btn){
     return `<div class="card"><img src="${esc(p.image)}" alt="${esc(p.name)} — Deliplus ${esc(CATS[p.category] ? CATS[p.category].label : p.category)} product" width="400" height="400" loading="lazy" style="background:#f1f5f9"><div class="cbody"><div class="name"><a href="${esc(prodSlug(p))}" style="text-decoration:none;color:inherit">${esc(p.name)}</a></div><div class="price">${gbp(p.retailPrice)}</div>${setBuy}<a class="btn" href="${esc(prodSlug(p))}">View product</a></div></div>`;
   }
 
-  const setMini = JSON.stringify(Object.fromEntries(products.filter(p => p.setItems).map(p => [p.id, { id: p.id, name: p.name, category: p.category, price: p.retailPrice, currency: 'gbp', image: p.image }])));
+  const setMini = JSON.stringify(Object.fromEntries(products.map(p => [p.id, { id: p.id, name: p.name, category: p.category, price: p.retailPrice, currency: 'gbp', image: p.image }])));
 
   const INDEPENDENT = '<p><em>Deliplus UK is an independent retailer of authentic Spanish cosmetics. Products are sourced from Spain.</em></p>';
 
