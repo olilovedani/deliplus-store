@@ -6401,6 +6401,462 @@
      "slug": "/product/192-anti-wrinkle-hydrogel-eye-patches-deliplus-gold-peptides"
     }
    ]
+  },
+  {
+   "id": 285,
+   "sku": "deliplus-285",
+   "name": "Anti-Ox Face Serum Oil with Lycopene Deliplus",
+   "originalName": "Anti-Ox Face Serum Oil with Lycopene Deliplus",
+   "category": "face",
+   "format": "30 ml bottle",
+   "basePriceEur": 4.0,
+   "markupMultiplier": 2.5,
+   "retailPriceGbp": 10.0,
+   "retailPrice": 10.0,
+   "currency": "GBP",
+   "stripeUnitAmountCents": 1000,
+   "image": "/img/licopeno-serum.webp",
+   "inStock": true,
+   "description": "An illuminating face serum oil with lycopene, a powerful antioxidant that helps brighten the skin and even out its tone. The light oil texture absorbs without greasiness and leaves the skin soft and radiant. For all skin types, day and night.",
+   "officialName": "Anti-Ox Face Serum Oil with Lycopene Deliplus",
+   "packaging": "30 ml bottle",
+   "subcat": "Serum & ampoules",
+   "extraInfo": [],
+   "usage": "Apply a few drops to cleansed face and neck, morning and evening, before your face cream. Massage gently until absorbed."
+  },
+  {
+   "id": 286,
+   "sku": "deliplus-286",
+   "name": "Multibenefits 10-in-1 Creamy Hair Spray Deliplus",
+   "originalName": "Multibenefits 10-in-1 Creamy Hair Spray Deliplus",
+   "category": "hair",
+   "format": "175 ml bottle",
+   "basePriceEur": 4.0,
+   "markupMultiplier": 2.5,
+   "retailPriceGbp": 10.0,
+   "retailPrice": 10.0,
+   "currency": "GBP",
+   "stripeUnitAmountCents": 1000,
+   "image": "/img/multibenefits-spray.webp",
+   "inStock": true,
+   "description": "A leave-in creamy spray with 10 benefits in one step: it detangles, softens, adds shine, smooths frizz and makes hair easier to style, without rinsing and without weighing hair down. For all hair types.",
+   "officialName": "Multibenefits 10-in-1 Creamy Hair Spray Deliplus",
+   "packaging": "175 ml bottle",
+   "subcat": "Conditioner",
+   "extraInfo": [],
+   "usage": "Spray onto damp or dry hair, focusing on lengths and ends. Comb through. Do not rinse."
+  },
+  {
+   "id": 287,
+   "sku": "deliplus-287",
+   "name": "Men Care Eye Contour Regen Skin Deliplus",
+   "originalName": "Men Care Eye Contour Regen Skin Deliplus",
+   "category": "face",
+   "format": "15 ml tube with applicator",
+   "basePriceEur": 5.0,
+   "markupMultiplier": 2.5,
+   "retailPriceGbp": 12.5,
+   "retailPrice": 12.5,
+   "currency": "GBP",
+   "stripeUnitAmountCents": 1250,
+   "image": "/img/men-care-eye-contour.webp",
+   "inStock": true,
+   "description": "An eye contour gel-cream for men from the Regen Skin line, created for the delicate eye area: it helps reduce the look of wrinkles, bags and dark circles and leaves the skin around the eyes firmer and fresher. The metal applicator tip cools and helps decongest the area. Day and night.",
+   "officialName": "Men Care Eye Contour Regen Skin Deliplus",
+   "packaging": "15 ml tube with applicator",
+   "subcat": "Eye cream",
+   "extraInfo": [],
+   "usage": "Apply a small amount around the eye contour, morning and evening, smoothing gently with the applicator from the inner to the outer corner."
+  },
+  {
+   "id": 288,
+   "sku": "deliplus-288",
+   "name": "Hair Repair & Strength Set",
+   "originalName": "Hair Repair & Strength Set",
+   "category": "giftsets",
+   "format": "Gift set",
+   "basePriceEur": 21.5,
+   "markupMultiplier": 2.5,
+   "retailPriceGbp": 53.75,
+   "retailPrice": 53.75,
+   "currency": "GBP",
+   "stripeUnitAmountCents": 5375,
+   "image": "/img/gift-set-hair-repair-set-people.webp",
+   "inStock": true,
+   "description": "A complete repair routine for dry and damaged hair, in the order you use it: argan shampoo, repair conditioner, argan, hyaluronic and repair masks, leave-in and instant treatments and a plex repair serum to finish. Softer, stronger hair with a glossy finish, in one set.",
+   "officialName": "Hair Repair & Strength Set",
+   "packaging": "Gift set",
+   "subcat": "giftsets",
+   "extraInfo": [],
+   "usage": "",
+   "setItems": [
+    {
+     "id": 263,
+     "name": "Argan Oil Shampoo Deliplus for dry & damaged hair",
+     "price": 4.75,
+     "slug": "/product/263-argan-oil-shampoo-deliplus-for-dry-damaged-hair"
+    },
+    {
+     "id": 240,
+     "name": "Repair & Nutrition Conditioner Deliplus for dry & damaged hair",
+     "price": 3.75,
+     "slug": "/product/240-repair-nutrition-conditioner-deliplus-for-dry-damaged-hair"
+    },
+    {
+     "id": 243,
+     "name": "Argan Oil Hair Mask Deliplus for dry & damaged hair",
+     "price": 6.0,
+     "slug": "/product/243-argan-oil-hair-mask-deliplus-for-dry-damaged-hair"
+    },
+    {
+     "id": 251,
+     "name": "Argan Oil Leave-In Hair Mask Deliplus for dry & damaged hair",
+     "price": 9.5,
+     "slug": "/product/251-argan-oil-leave-in-hair-mask-deliplus-for-dry-damaged-hair"
+    },
+    {
+     "id": 239,
+     "name": "Repair & Nutrition Instant Conditioner Deliplus for dry & damaged hair",
+     "price": 8.25,
+     "slug": "/product/239-repair-nutrition-instant-conditioner-deliplus-for-dry-damaged-hair"
+    },
+    {
+     "id": 246,
+     "name": "Hydra Hyaluronic Hair Mask Deliplus for normal to dry hair",
+     "price": 5.25,
+     "slug": "/product/246-hydra-hyaluronic-hair-mask-deliplus-for-normal-to-dry-hair"
+    },
+    {
+     "id": 249,
+     "name": "Repair & Nutrition Hair Mask Deliplus for dry & damaged hair",
+     "price": 6.0,
+     "slug": "/product/249-repair-nutrition-hair-mask-deliplus-for-dry-damaged-hair"
+    },
+    {
+     "id": 259,
+     "name": "Plex Repair Hair Serum Deliplus for very damaged hair",
+     "price": 10.25,
+     "slug": "/product/259-plex-repair-hair-serum-deliplus-for-very-damaged-hair"
+    }
+   ]
+  },
+  {
+   "id": 289,
+   "sku": "deliplus-289",
+   "name": "Curl Perfect & Frizz Control Set",
+   "originalName": "Curl Perfect & Frizz Control Set",
+   "category": "giftsets",
+   "format": "Gift set",
+   "basePriceEur": 20.95,
+   "markupMultiplier": 2.5,
+   "retailPriceGbp": 52.38,
+   "retailPrice": 52.38,
+   "currency": "GBP",
+   "stripeUnitAmountCents": 5238,
+   "image": "/img/gift-set-curl-perfect-set-people.webp",
+   "inStock": true,
+   "description": "The full Curl Perfect routine for curly and frizzy hair: shampoo, mask, leave-in mask and oil serum to define your curls, a hyaluronic instant conditioner and a natural mask for hydration, and a 10-in-1 radiant serum for shine. Bouncy, defined, glossy curls, in one set. No straightening products.",
+   "officialName": "Curl Perfect & Frizz Control Set",
+   "packaging": "Gift set",
+   "subcat": "giftsets",
+   "extraInfo": [],
+   "usage": "",
+   "setItems": [
+    {
+     "id": 265,
+     "name": "Curl Perfect Shampoo Deliplus for curly hair",
+     "price": 4.75,
+     "slug": "/product/265-curl-perfect-shampoo-deliplus-for-curly-hair"
+    },
+    {
+     "id": 245,
+     "name": "Curl Perfect Hair Mask Deliplus for curly hair",
+     "price": 6.0,
+     "slug": "/product/245-curl-perfect-hair-mask-deliplus-for-curly-hair"
+    },
+    {
+     "id": 252,
+     "name": "Curl Perfect Leave-In Hair Mask Deliplus for curly hair",
+     "price": 9.38,
+     "slug": "/product/252-curl-perfect-leave-in-hair-mask-deliplus-for-curly-hair"
+    },
+    {
+     "id": 258,
+     "name": "Curl Perfect Oil Serum Deliplus for curly hair",
+     "price": 10.25,
+     "slug": "/product/258-curl-perfect-oil-serum-deliplus-for-curly-hair"
+    },
+    {
+     "id": 237,
+     "name": "Hydra Hyaluronic Instant Conditioner Deliplus for normal to dry hair",
+     "price": 5.75,
+     "slug": "/product/237-hydra-hyaluronic-instant-conditioner-deliplus-for-normal-to-dry-hair"
+    },
+    {
+     "id": 247,
+     "name": "Natural Hair Mask Deliplus for all hair types",
+     "price": 6.0,
+     "slug": "/product/247-natural-hair-mask-deliplus-for-all-hair-types"
+    },
+    {
+     "id": 256,
+     "name": "Be Radiant 10-in-1 Hair Serum Deliplus for dull hair",
+     "price": 10.25,
+     "slug": "/product/256-be-radiant-10-in-1-hair-serum-deliplus-for-dull-hair"
+    }
+   ]
+  },
+  {
+   "id": 290,
+   "sku": "deliplus-290",
+   "name": "Anti-Cellulite Firming Body Programme",
+   "originalName": "Anti-Cellulite Firming Body Programme",
+   "category": "giftsets",
+   "format": "Gift set",
+   "basePriceEur": 21.15,
+   "markupMultiplier": 2.5,
+   "retailPriceGbp": 52.88,
+   "retailPrice": 52.88,
+   "currency": "GBP",
+   "stripeUnitAmountCents": 5288,
+   "image": "/img/gift-set-anti-cellulite-set-people.webp",
+   "inStock": true,
+   "description": "A firming body programme in steps: two scrubs to exfoliate and smooth the skin, the firming anti-cellulite cream as the core daily treatment, rosehip oil to nourish and a calming omega lotion to finish. Scrubs two to three times a week, cream every day.",
+   "officialName": "Anti-Cellulite Firming Body Programme",
+   "packaging": "Gift set",
+   "subcat": "giftsets",
+   "extraInfo": [],
+   "usage": "",
+   "setItems": [
+    {
+     "id": 221,
+     "name": "Deliplus Marine Body Scrub — Dead Sea Salt",
+     "price": 11.38,
+     "slug": "/product/221-deliplus-marine-body-scrub-dead-sea-salt"
+    },
+    {
+     "id": 222,
+     "name": "Amber Body Scrub Deliplus",
+     "price": 10.0,
+     "slug": "/product/222-amber-body-scrub-deliplus"
+    },
+    {
+     "id": 211,
+     "name": "Firming Anti-Cellulite Body Cream Deliplus",
+     "price": 13.75,
+     "slug": "/product/211-firming-anti-cellulite-body-cream-deliplus"
+    },
+    {
+     "id": 208,
+     "name": "Rosehip Body Oil Deliplus",
+     "price": 12.0,
+     "slug": "/product/208-rosehip-body-oil-deliplus"
+    },
+    {
+     "id": 225,
+     "name": "Deliplus Calm Body Lotion — Omega 3, 6, 9 & Niacinamide",
+     "price": 5.75,
+     "slug": "/product/225-deliplus-calm-body-lotion-omega-3-6-9-niacinamide"
+    }
+   ]
+  },
+  {
+   "id": 291,
+   "sku": "deliplus-291",
+   "name": "Body Repair Ritual Set",
+   "originalName": "Body Repair Ritual Set",
+   "category": "giftsets",
+   "format": "Gift set",
+   "basePriceEur": 20.5,
+   "markupMultiplier": 2.5,
+   "retailPriceGbp": 51.25,
+   "retailPrice": 51.25,
+   "currency": "GBP",
+   "stripeUnitAmountCents": 5125,
+   "image": "/img/gift-set-body-repair-ritual-set-people.webp",
+   "inStock": true,
+   "description": "An intensive repair ritual for dry skin, from shoulders to toes: oil-in-cream and Africa oil cream for daily nourishment, murumuru butter for the driest areas, aloe vera gel to soothe, a velvet hand cream, and urea lotion and foot cream to repair rough skin. One set, head-to-toe care.",
+   "officialName": "Body Repair Ritual Set",
+   "packaging": "Gift set",
+   "subcat": "giftsets",
+   "extraInfo": [],
+   "usage": "",
+   "setItems": [
+    {
+     "id": 209,
+     "name": "Fussion Oriental Oil-in-Cream Body Deliplus",
+     "price": 7.5,
+     "slug": "/product/209-fussion-oriental-oil-in-cream-body-deliplus"
+    },
+    {
+     "id": 210,
+     "name": "Africa Oil Body Cream Deliplus",
+     "price": 8.25,
+     "slug": "/product/210-africa-oil-body-cream-deliplus"
+    },
+    {
+     "id": 230,
+     "name": "Murumuru Body Butter Deliplus",
+     "price": 10.0,
+     "slug": "/product/230-murumuru-body-butter-deliplus"
+    },
+    {
+     "id": 223,
+     "name": "Aloe Vera Body Gel Deliplus",
+     "price": 10.25,
+     "slug": "/product/223-aloe-vera-body-gel-deliplus"
+    },
+    {
+     "id": 218,
+     "name": "Deliplus Velvet Hand Cream — Shea & Vitamin E",
+     "price": 7.0,
+     "slug": "/product/218-deliplus-velvet-hand-cream-shea-vitamin-e"
+    },
+    {
+     "id": 228,
+     "name": "Deliplus Repair Body Lotion — 10% Urea & Dexpanthenol",
+     "price": 5.5,
+     "slug": "/product/228-deliplus-repair-body-lotion-10-urea-dexpanthenol"
+    },
+    {
+     "id": 220,
+     "name": "Foot Cream — 10% Pure Urea Deliplus",
+     "price": 2.75,
+     "slug": "/product/220-foot-cream-10-pure-urea-deliplus"
+    }
+   ]
+  },
+  {
+   "id": 292,
+   "sku": "deliplus-292",
+   "name": "Anti-Hair-Loss Fortifying Set",
+   "originalName": "Anti-Hair-Loss Fortifying Set",
+   "category": "giftsets",
+   "format": "Gift set",
+   "basePriceEur": 22.1,
+   "markupMultiplier": 2.5,
+   "retailPriceGbp": 55.25,
+   "retailPrice": 55.25,
+   "currency": "GBP",
+   "stripeUnitAmountCents": 5525,
+   "image": "/img/gift-set-anti-hair-loss-set-people.webp",
+   "inStock": true,
+   "description": "A fortifying programme for hair that feels weaker and sheds more than it should: an anti-hair-loss shampoo and the fortifying serum as the core, a detox shampoo to keep the scalp clean, plex repair mask and serum to strengthen the lengths, an argan leave-in mask and a hyaluronic instant conditioner. Stronger roots, stronger lengths, in one set.",
+   "officialName": "Anti-Hair-Loss Fortifying Set",
+   "packaging": "Gift set",
+   "subcat": "giftsets",
+   "extraInfo": [],
+   "usage": "",
+   "setItems": [
+    {
+     "id": 262,
+     "name": "Anti-Hair Loss Fortifying Shampoo Deliplus",
+     "price": 4.75,
+     "slug": "/product/262-anti-hair-loss-fortifying-shampoo-deliplus"
+    },
+    {
+     "id": 255,
+     "name": "Fortifying Anti-Hair-Loss Serum Deliplus",
+     "price": 15.0,
+     "slug": "/product/255-fortifying-anti-hair-loss-serum-deliplus"
+    },
+    {
+     "id": 267,
+     "name": "Detox Shampoo Deliplus for oily hair",
+     "price": 4.75,
+     "slug": "/product/267-detox-shampoo-deliplus-for-oily-hair"
+    },
+    {
+     "id": 248,
+     "name": "Plex Repair Hair Mask Deliplus for very damaged hair",
+     "price": 5.25,
+     "slug": "/product/248-plex-repair-hair-mask-deliplus-for-very-damaged-hair"
+    },
+    {
+     "id": 259,
+     "name": "Plex Repair Hair Serum Deliplus for very damaged hair",
+     "price": 10.25,
+     "slug": "/product/259-plex-repair-hair-serum-deliplus-for-very-damaged-hair"
+    },
+    {
+     "id": 251,
+     "name": "Argan Oil Leave-In Hair Mask Deliplus for dry & damaged hair",
+     "price": 9.5,
+     "slug": "/product/251-argan-oil-leave-in-hair-mask-deliplus-for-dry-damaged-hair"
+    },
+    {
+     "id": 237,
+     "name": "Hydra Hyaluronic Instant Conditioner Deliplus for normal to dry hair",
+     "price": 5.75,
+     "slug": "/product/237-hydra-hyaluronic-instant-conditioner-deliplus-for-normal-to-dry-hair"
+    }
+   ]
+  },
+  {
+   "id": 293,
+   "sku": "deliplus-293",
+   "name": "Straight & Smooth Set",
+   "originalName": "Straight & Smooth Set",
+   "category": "giftsets",
+   "format": "Gift set",
+   "basePriceEur": 21.35,
+   "markupMultiplier": 2.5,
+   "retailPriceGbp": 53.38,
+   "retailPrice": 53.38,
+   "currency": "GBP",
+   "stripeUnitAmountCents": 5338,
+   "image": "/img/gift-set-straight-smooth-set-people.webp",
+   "inStock": true,
+   "description": "A smoothing routine for straight hair that wants to stay sleek: a gentle zero shampoo, the Liss frizz-control hydro-cream and illuminating serum, an anti-frizz treatment, a 10-in-1 radiant serum and two nourishing masks to keep the lengths smooth and glossy. Mirror shine without the frizz, in one set.",
+   "officialName": "Straight & Smooth Set",
+   "packaging": "Gift set",
+   "subcat": "giftsets",
+   "extraInfo": [],
+   "usage": "",
+   "setItems": [
+    {
+     "id": 277,
+     "name": "Zero Shampoo Deliplus for all hair types",
+     "price": 4.75,
+     "slug": "/product/277-zero-shampoo-deliplus-for-all-hair-types"
+    },
+    {
+     "id": 242,
+     "name": "Liss Frizz Control Hydro-Cream Deliplus for frizzy hair",
+     "price": 6.88,
+     "slug": "/product/242-liss-frizz-control-hydro-cream-deliplus-for-frizzy-hair"
+    },
+    {
+     "id": 257,
+     "name": "Liss Frizz Control Hair Serum Deliplus Illuminating",
+     "price": 10.25,
+     "slug": "/product/257-liss-frizz-control-hair-serum-deliplus-illuminating"
+    },
+    {
+     "id": 260,
+     "name": "Anti-Frizz Treatment Deliplus for all hair types",
+     "price": 10.0,
+     "slug": "/product/260-anti-frizz-treatment-deliplus-for-all-hair-types"
+    },
+    {
+     "id": 256,
+     "name": "Be Radiant 10-in-1 Hair Serum Deliplus for dull hair",
+     "price": 10.25,
+     "slug": "/product/256-be-radiant-10-in-1-hair-serum-deliplus-for-dull-hair"
+    },
+    {
+     "id": 246,
+     "name": "Hydra Hyaluronic Hair Mask Deliplus for normal to dry hair",
+     "price": 5.25,
+     "slug": "/product/246-hydra-hyaluronic-hair-mask-deliplus-for-normal-to-dry-hair"
+    },
+    {
+     "id": 249,
+     "name": "Repair & Nutrition Hair Mask Deliplus for dry & damaged hair",
+     "price": 6.0,
+     "slug": "/product/249-repair-nutrition-hair-mask-deliplus-for-dry-damaged-hair"
+    }
+   ]
   }
  ]
 }
